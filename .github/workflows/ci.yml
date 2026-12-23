@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - '**'
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-validate:
+    name: Build and validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: workora_ci
+          POSTGRES_USER: workora_ci
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - '127.0.0.1:5433:5432'
+        options: >-
+          --health-cmd="pg_isready -h 127.0.0.1 -U workora_ci -d workora_ci"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=12
+
+    env:
+      ConnectionStrings__Workora: 'Host=127.0.0.1;Port=5433;Database=workora_ci;Username=workora_ci'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@2016bd2012dba4e32de620c46fe006a3ac9f0602 # v5.0.1
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore dependencies
+        run: dotnet restore Workora.sln
+
+      - name: Build
+        run: dotnet build Workora.sln --configuration Release --no-restore
+
+      - name: Run tests
+        run: dotnet test Workora.sln --configuration Release --no-build
+
+      - name: Restore EF Core tool
+        run: dotnet tool restore
+
+      - name: Validate and round-trip EF Core migrations
+        shell: bash
+        run: |
+          ef_args=(
+            --project src/Workora.Infrastructure
+            --startup-project src/Workora.Api
+            --configuration Release
+            --no-build
+          )
+          dotnet ef migrations has-pending-model-changes "${ef_args[@]}"
+          dotnet ef database update "${ef_args[@]}"
+          dotnet ef database update 0 "${ef_args[@]}"
+          dotnet ef database update "${ef_args[@]}"
