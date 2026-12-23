@@ -12,6 +12,8 @@ public sealed class Space : BaseEntity
     public int Capacity { get; set; }
     public decimal HourlyRate { get; set; }
     public string? ImageUrl { get; set; }
+    public string? ImageAlt { get; set; }
+    public string[] Amenities { get; set; } = [];
     public SpaceStatus Status { get; set; } = SpaceStatus.Active;
 
     public Branch Branch { get; set; } = null!;

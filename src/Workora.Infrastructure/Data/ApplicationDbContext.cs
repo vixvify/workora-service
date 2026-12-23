@@ -10,6 +10,8 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
     public DbSet<Space> Spaces => Set<Space>();
     public DbSet<Booking> Bookings => Set<Booking>();
     public DbSet<Payment> Payments => Set<Payment>();
+    public DbSet<AuthSession> AuthSessions => Set<AuthSession>();
+    public DbSet<GoogleAuthTransaction> GoogleAuthTransactions => Set<GoogleAuthTransaction>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

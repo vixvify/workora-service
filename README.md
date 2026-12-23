@@ -31,31 +31,43 @@ Booking and audit timestamps are stored as `timestamptz` and use UTC `DateTime` 
 
 Availability is derived from bookings. PostgreSQL rejects overlapping `PendingPayment` and `Confirmed` bookings for a space and allows adjacent slots. The future booking workflow should set `ExpiresAt` 10 minutes after creating a pending hold and transition expired holds to `Expired`. A pending hold continues blocking until its status changes. `Completed`, `Cancelled`, and `Expired` bookings leave the slot available.
 
-## Apply the migration to a dedicated development database
+## Workora Portal API
 
-Set `POSTGRES_PASSWORD` in your local `.env` file using `.env.example` as a template. Start PostgreSQL with `docker compose up -d --wait db`. New Compose volumes initialize the empty `workora_dev` database. With an existing volume, use `workora_dev` as a separate development database. The configured role must be able to create it if it does not exist.
+Set `WORKORA_API_URL=http://localhost:5104` on the Portal server. The Service exposes the Portal's camelCase JSON contract.
 
-Set the password for the current PowerShell session using a masked prompt, then restore the matching local EF tool.
+| Area | Routes |
+| --- | --- |
+| Branches | `GET /api/branches`, `GET /api/branches/{id}` |
+| Spaces | `GET /api/spaces`, `GET /api/spaces/{id}`, `GET /api/spaces/{id}/availability?date=YYYY-MM-DD` |
+| Public content | `GET /api/membership/plans`, `GET /api/promotions`, `GET /api/faq`, `GET /api/contact` |
+| Accounts | `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/session`, `POST /api/auth/logout` |
+| Google sign-in | `POST /api/auth/google/start`, `POST /api/auth/google/callback` |
+
+The `PortalApi` migration adds public catalog metadata and PostgreSQL storage for sessions and Google sign-in transactions. The API applies it automatically before accepting requests. Branches appear in the public catalog when active, when their map coordinates are set, and when their opening hours contain at least one complete hour. The Portal displays whole-baht prices, so the API rounds displayed hourly amounts up and uses that same ceiling for price filters.
+
+Space search supports `branch`, `type` (`desk`, `meeting`, `office`), `date`, `time`, `people`, and `maxPrice`. Availability uses complete one-hour slots in Bangkok time and blocks confirmed bookings and pending holds until their status changes.
+
+Configure `Portal:MembershipPlans`, `Portal:Promotions`, and `Portal:Faq` as arrays in ASP.NET Core configuration. Properties match the Portal's response contract. For contact, set `Portal:Contact:Name`, `Portal:Contact:Email`, and `Portal:Contact:Address`, plus optional `Portal:Contact:Phone` in E.164 format. Compose reads contact values from `PORTAL_CONTACT_*` in `.env.example`. Unconfigured lists return empty arrays and an unconfigured contact route returns HTTP 503.
+
+For Google sign-in, set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_CALLBACK_URI` in Compose. When running on the host, set `Authentication__Google__ClientId`, `Authentication__Google__ClientSecret`, and `Authentication__Google__AllowedRedirectUris__0`. Set `WORKORA_PORTAL_URL` on the Portal server. The exact Portal callback URL must match Google Cloud and the Service allowlist. Existing password accounts keep their sign-in method when their email matches a Google identity.
+
+## Start with PostgreSQL
+
+Set `POSTGRES_PASSWORD` in your local `.env` file using `.env.example` as a template, then run:
 
 ```powershell
-$env:ConnectionStrings__Workora = 'Host=127.0.0.1;Port=5433;Database=workora_dev;Username=workora'
+docker compose up -d --build --wait
+```
+
+Compose uses the `workora` database for the API. Every API startup runs EF Core migrations against the configured database and applies pending migrations before the API accepts traffic. The database role needs schema migration permissions. PostgreSQL must support ICU collations and the `btree_gist` extension.
+
+For a host-run API, point the connection string at the same database.
+
+```powershell
+$env:ConnectionStrings__Workora = 'Host=127.0.0.1;Port=5433;Database=workora;Username=workora'
 $localPassword = Read-Host -Prompt 'Local PostgreSQL password' -AsSecureString
 $env:PGPASSWORD = [System.Net.NetworkCredential]::new('', $localPassword).Password
-dotnet tool restore
-dotnet build Workora.sln -m:1 --disable-build-servers
+dotnet run --project src/Workora.Api --launch-profile http
 ```
 
-Generate SQL for review or apply the initial migration to the configured development database.
-
-```powershell
-dotnet ef migrations script --project src/Workora.Infrastructure --startup-project src/Workora.Api --no-build
-dotnet ef database update --project src/Workora.Infrastructure --startup-project src/Workora.Api --no-build
-```
-
-The migration creates five application tables plus EF Core's migration history. The target must support ICU collations and allow creation of the `btree_gist` extension. The initial migration targets an empty database. The earlier prototype's database needs a separately planned transition if its data is to be carried forward. EF migrations are run explicitly from the CLI.
-
-To inspect the rollback without applying it, run the following command. A rollback drops the five application tables and the email collation. PostgreSQL keeps the shared `btree_gist` extension.
-
-```powershell
-dotnet ef migrations script InitialCreate 0 --project src/Workora.Infrastructure --startup-project src/Workora.Api --no-build
-```
+Before running the API from the host, run `docker compose stop api` if the Compose API already occupies port 5104.

@@ -26,6 +26,8 @@ internal sealed class SpaceConfiguration : IEntityTypeConfiguration<Space>
         builder.Property(space => space.Capacity).HasColumnName("capacity");
         builder.Property(space => space.HourlyRate).HasColumnName("hourly_rate").HasPrecision(10, 2);
         builder.Property(space => space.ImageUrl).HasColumnName("image_url").HasColumnType("text");
+        builder.Property(space => space.ImageAlt).HasColumnName("image_alt");
+        builder.Property(space => space.Amenities).HasColumnName("amenities").HasDefaultValueSql("ARRAY[]::text[]");
         builder.Property(space => space.Status).HasColumnName("status").HasConversion<string>()
             .HasMaxLength(30).HasDefaultValue(SpaceStatus.Active).IsRequired();
 

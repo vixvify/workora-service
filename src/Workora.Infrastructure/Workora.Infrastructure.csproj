@@ -8,7 +8,8 @@
 
   <ItemGroup>
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
-    <ProjectReference Include="..\Workora.Domain\Workora.Domain.csproj" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Binder" Version="10.0.15" />
+    <ProjectReference Include="..\Workora.Application\Workora.Application.csproj" />
   </ItemGroup>
 
 </Project>

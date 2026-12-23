@@ -4,8 +4,15 @@ services:
     ports:
       - "127.0.0.1:5104:8080"
     environment:
-      ConnectionStrings__Workora: "Host=db;Database=workora_dev;Username=workora"
+      ConnectionStrings__Workora: "Host=db;Database=workora;Username=workora"
       PGPASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}"
+      Authentication__Google__ClientId: "${GOOGLE_CLIENT_ID:-}"
+      Authentication__Google__ClientSecret: "${GOOGLE_CLIENT_SECRET:-}"
+      Authentication__Google__AllowedRedirectUris__0: "${GOOGLE_CALLBACK_URI:-}"
+      Portal__Contact__Name: "${PORTAL_CONTACT_NAME:-}"
+      Portal__Contact__Email: "${PORTAL_CONTACT_EMAIL:-}"
+      Portal__Contact__Address: "${PORTAL_CONTACT_ADDRESS:-}"
+      Portal__Contact__Phone: "${PORTAL_CONTACT_PHONE:-}"
     depends_on:
       db:
         condition: service_healthy
@@ -13,7 +20,7 @@ services:
   db:
     image: postgres:17
     environment:
-      POSTGRES_DB: workora_dev
+      POSTGRES_DB: workora
       POSTGRES_USER: workora
       POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}"
     ports:
