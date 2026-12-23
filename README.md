@@ -69,6 +69,16 @@ docker compose up -d --build --wait
 
 Compose uses the `workora` database for the API. Every API startup runs EF Core migrations against the configured database and applies pending migrations before the API accepts traffic. The database role needs schema migration permissions. PostgreSQL must support ICU collations and the `btree_gist` extension.
 
+Load the optional Portal fixtures after the API has applied the migrations. Re-running the script leaves existing fixtures in place.
+
+```powershell
+$OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+Get-Content -Raw -Encoding UTF8 docker/postgres/mockdata.sql |
+    docker compose exec -T db psql -X -v ON_ERROR_STOP=1 -U workora -d workora
+```
+
+The fixture dates are relative to the Bangkok date on the first run. The sample customer is disabled and has no login credentials.
+
 For a host-run API, point the connection string at the same database.
 
 ```powershell
