@@ -1,12 +1,13 @@
 using System.Text.Json;
 using Google.Apis.Auth;
 using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.Extensions.Configuration;
 using Workora.Application.Auth;
 using Workora.Application.Validation;
 
-namespace Workora.Api.Auth;
+namespace Workora.Infrastructure.Auth;
 
-public sealed class GoogleIdentityProvider(HttpClient http, IConfiguration configuration) : IGoogleIdentityProvider
+internal sealed class GoogleIdentityProvider(HttpClient http, IConfiguration configuration) : IGoogleIdentityProvider
 {
     private const string AuthorizationEndpoint = "https://accounts.google.com/o/oauth2/v2/auth";
     private const string TokenEndpoint = "https://oauth2.googleapis.com/token";
@@ -17,7 +18,7 @@ public sealed class GoogleIdentityProvider(HttpClient http, IConfiguration confi
         && configuration.GetSection("Authentication:Google:AllowedRedirectUris").GetChildren()
             .Any(entry => !string.IsNullOrWhiteSpace(entry.Value));
 
-    public bool AllowsCallback(string redirectUri) => PortalValueSchemas.IsGoogleCallbackUri(redirectUri)
+    public bool AllowsCallback(string redirectUri) => AuthValueSchemas.IsGoogleCallbackUri(redirectUri)
         && configuration.GetSection("Authentication:Google:AllowedRedirectUris").GetChildren()
             .Any(entry => string.Equals(entry.Value, redirectUri, StringComparison.Ordinal));
 
@@ -56,7 +57,7 @@ public sealed class GoogleIdentityProvider(HttpClient http, IConfiguration confi
             if (!claims.RootElement.TryGetProperty("nonce", out var claim) || claim.GetString() != nonce) return null;
             if (claims.RootElement.TryGetProperty("azp", out var party) && party.GetString() != ClientId) return null;
 
-            return PortalValueSchemas.ParseGoogleIdentity(identity.Subject, identity.Email, identity.Name);
+            return AuthValueSchemas.ParseGoogleIdentity(identity.Subject, identity.Email, identity.Name);
         }
         catch (InvalidJwtException)
         {

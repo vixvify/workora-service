@@ -4,10 +4,11 @@ ASP.NET Core Web API with an EF Core Code First model for PostgreSQL.
 
 | Project | Responsibility |
 | --- | --- |
+| `Workora.Api` | Application host and HTTP controllers |
+| `Workora.Web` | Request schemas, authentication, authorization, and other HTTP middleware |
+| `Workora.Application` | Use cases, repository contracts, catalog mapping, and shared Bangkok time conversion |
+| `Workora.Infrastructure` | PostgreSQL repositories, EF Core migrations, password hashing, and the Google provider |
 | `Workora.Domain` | Entities and enums |
-| `Workora.Infrastructure` | DbContext, Fluent API mappings, and migrations |
-| `Workora.Api` | Application host and PostgreSQL configuration |
-| `Workora.Application` | Application layer for future use cases |
 
 ## Database schema
 
@@ -54,7 +55,7 @@ For Google sign-in, set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_
 ### Protect API endpoints
 
 Use `[Authorize]` for endpoints that require a Workora session, and
-`[Authorize(Policy = SessionAuthentication.AdminOnly)]` for endpoints reserved for administrators.
+`[Authorize(Policy = SessionAuthentication.AdminOnly)]` from `Workora.Web.Middleware` for administrator endpoints.
 Authorization uses the user's current role in PostgreSQL. Missing, expired, or revoked sessions
 return HTTP 401. An authenticated user who does not satisfy the role policy receives HTTP 403.
 

@@ -13,6 +13,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Workora.Domain", "src\Worko
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Workora.Infrastructure", "src\Workora.Infrastructure\Workora.Infrastructure.csproj", "{31D8CE0E-FDE4-483B-B304-596D49FDCD64}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Workora.Web", "src\Workora.Web\Workora.Web.csproj", "{239FDD4E-F61C-446A-9937-57338C0A2F24}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -71,6 +73,18 @@ Global
 		{31D8CE0E-FDE4-483B-B304-596D49FDCD64}.Release|x64.Build.0 = Release|Any CPU
 		{31D8CE0E-FDE4-483B-B304-596D49FDCD64}.Release|x86.ActiveCfg = Release|Any CPU
 		{31D8CE0E-FDE4-483B-B304-596D49FDCD64}.Release|x86.Build.0 = Release|Any CPU
+		{239FDD4E-F61C-446A-9937-57338C0A2F24}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{239FDD4E-F61C-446A-9937-57338C0A2F24}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{239FDD4E-F61C-446A-9937-57338C0A2F24}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{239FDD4E-F61C-446A-9937-57338C0A2F24}.Debug|x64.Build.0 = Debug|Any CPU
+		{239FDD4E-F61C-446A-9937-57338C0A2F24}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{239FDD4E-F61C-446A-9937-57338C0A2F24}.Debug|x86.Build.0 = Debug|Any CPU
+		{239FDD4E-F61C-446A-9937-57338C0A2F24}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{239FDD4E-F61C-446A-9937-57338C0A2F24}.Release|Any CPU.Build.0 = Release|Any CPU
+		{239FDD4E-F61C-446A-9937-57338C0A2F24}.Release|x64.ActiveCfg = Release|Any CPU
+		{239FDD4E-F61C-446A-9937-57338C0A2F24}.Release|x64.Build.0 = Release|Any CPU
+		{239FDD4E-F61C-446A-9937-57338C0A2F24}.Release|x86.ActiveCfg = Release|Any CPU
+		{239FDD4E-F61C-446A-9937-57338C0A2F24}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -80,5 +94,6 @@ Global
 		{FF947AFB-2BFD-41DF-B17A-C2B119D71160} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{B7F8CE39-5087-42C7-85B2-1301AB17F625} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{31D8CE0E-FDE4-483B-B304-596D49FDCD64} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
+		{239FDD4E-F61C-446A-9937-57338C0A2F24} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 	EndGlobalSection
 EndGlobal

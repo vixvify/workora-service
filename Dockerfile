@@ -4,6 +4,7 @@ COPY src/Workora.Api/Workora.Api.csproj src/Workora.Api/
 COPY src/Workora.Application/Workora.Application.csproj src/Workora.Application/
 COPY src/Workora.Domain/Workora.Domain.csproj src/Workora.Domain/
 COPY src/Workora.Infrastructure/Workora.Infrastructure.csproj src/Workora.Infrastructure/
+COPY src/Workora.Web/Workora.Web.csproj src/Workora.Web/
 RUN dotnet restore src/Workora.Api/Workora.Api.csproj
 COPY src/ src/
 RUN dotnet publish src/Workora.Api/Workora.Api.csproj -c Release --no-restore -o /app

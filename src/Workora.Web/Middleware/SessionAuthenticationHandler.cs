@@ -2,24 +2,23 @@ using System.Security.Claims;
 using System.Text.Encodings.Web;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Logging;
 using Workora.Application.Services;
-using Workora.Application.Validation;
 
-namespace Workora.Api.Auth;
+namespace Workora.Web.Middleware;
 
-public sealed class SessionAuthenticationHandler(
-    IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder, AuthService service)
+internal sealed class SessionAuthenticationHandler(
+    IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder, SessionService service)
     : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
 {
     public const string SchemeName = "WorkoraSession";
-    public const string TokenName = "access_token";
 
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
     {
         var authorization = Request.Headers.Authorization;
         if (authorization.Count == 0) return AuthenticateResult.NoResult();
 
-        var token = PortalValueSchemas.ParseBearerToken(authorization);
+        var token = BearerSession.ParseAuthorization(authorization);
         if (token is null) return AuthenticateResult.Fail("Invalid bearer credentials.");
 
         var session = await service.GetSessionAsync(token, Context.RequestAborted);
@@ -34,7 +33,7 @@ public sealed class SessionAuthenticationHandler(
             new(ClaimTypes.Role, session.Role.ToString())
         ], Scheme.Name);
         var properties = new AuthenticationProperties();
-        properties.StoreTokens([new() { Name = TokenName, Value = token }]);
+        properties.StoreTokens([new() { Name = BearerSession.TokenName, Value = token }]);
 
         return AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), properties, Scheme.Name));
     }

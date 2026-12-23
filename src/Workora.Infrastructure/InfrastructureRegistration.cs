@@ -1,0 +1,43 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Workora.Application.Auth;
+using Workora.Application.Repositories;
+using Workora.Infrastructure.Auth;
+using Workora.Infrastructure.Data;
+using Workora.Infrastructure.Repositories;
+
+namespace Workora.Infrastructure;
+
+public static class InfrastructureRegistration
+{
+    public static IServiceCollection AddWorkoraInfrastructure(this IServiceCollection services, IConfiguration configuration)
+    {
+        var connectionString = configuration.GetConnectionString("Workora");
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            throw new InvalidOperationException("Set the ConnectionStrings__Workora environment variable.");
+        }
+
+        services.AddDbContext<ApplicationDbContext>(options => options.UseNpgsql(connectionString,
+            postgres => postgres.MigrationsHistoryTable("__ef_migrations_history")));
+        services.AddScoped<IAuthRepository, AuthRepository>();
+        services.AddScoped<ISessionRepository, SessionRepository>();
+        services.AddScoped<IGoogleTransactionRepository, GoogleTransactionRepository>();
+        services.AddScoped<IPortalCatalogRepository, PortalCatalogRepository>();
+        services.AddSingleton<IPortalContentRepository, PortalContentRepository>();
+
+        services.AddSingleton<IPasswordCredentials, PasswordCredentials>();
+        services.AddHttpClient<IGoogleIdentityProvider, GoogleIdentityProvider>(client =>
+            client.Timeout = TimeSpan.FromSeconds(6))
+            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+
+        return services;
+    }
+
+    public static async Task ApplyWorkoraMigrationsAsync(this IServiceProvider services)
+    {
+        await using var scope = services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Database.MigrateAsync();
+    }
+}

@@ -1,13 +1,14 @@
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.Extensions.DependencyInjection;
 using Workora.Domain.Enums;
 
-namespace Workora.Api.Auth;
+namespace Workora.Web.Middleware;
 
 public static class SessionAuthentication
 {
     public const string AdminOnly = "AdminOnly";
 
-    public static IServiceCollection AddWorkoraAuthentication(this IServiceCollection services)
+    internal static IServiceCollection AddWorkoraAuthentication(this IServiceCollection services)
     {
         services.AddAuthentication(SessionAuthenticationHandler.SchemeName)
             .AddScheme<AuthenticationSchemeOptions, SessionAuthenticationHandler>(

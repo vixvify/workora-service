@@ -3,9 +3,9 @@ using Microsoft.AspNetCore.Identity;
 using Workora.Application.Auth;
 using Workora.Domain.Entities;
 
-namespace Workora.Api.Auth;
+namespace Workora.Infrastructure.Auth;
 
-public sealed class PasswordCredentials : IPasswordCredentials
+internal sealed class PasswordCredentials : IPasswordCredentials
 {
     private readonly PasswordHasher<User> _hasher = new();
     private readonly User _dummy = new() { FirstName = "", LastName = "", Email = "" };

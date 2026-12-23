@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Workora.Application.Portal;
 using Workora.Application.Services;
-using Workora.Application.Validation;
+using Workora.Web.Schemas;
 
 namespace Workora.Api.Controllers;
 

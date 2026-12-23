@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using Workora.Application.Portal;
 using Workora.Domain.Enums;
 
-namespace Workora.Application.Validation;
+namespace Workora.Web.Schemas;
 
 public sealed class SpaceSearchRequest
 {
