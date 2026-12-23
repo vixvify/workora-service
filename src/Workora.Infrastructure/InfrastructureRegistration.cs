@@ -25,6 +25,7 @@ public static class InfrastructureRegistration
         services.AddScoped<ISessionRepository, SessionRepository>();
         services.AddScoped<IGoogleTransactionRepository, GoogleTransactionRepository>();
         services.AddScoped<IPortalCatalogRepository, PortalCatalogRepository>();
+        services.AddScoped<IBookingRepository, BookingRepository>();
         services.AddSingleton<IPortalContentRepository, PortalContentRepository>();
 
         services.AddSingleton<IPasswordCredentials, PasswordCredentials>();

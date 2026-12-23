@@ -18,8 +18,10 @@ internal static class HourlyBookingSchedule
         {
             var start = BangkokTime.ToUtc(date, hour);
             var end = start.AddHours(1);
-            var available = start >= now && !bookings.Any(booking => booking.StartAt < end && booking.EndAt > start);
-            yield return new(hour, available);
+            var status = start < now ? "elapsed"
+                : bookings.Any(booking => booking.StartAt < end && booking.EndAt > start) ? "booked"
+                : "available";
+            yield return new(hour, status == "available", status);
         }
     }
 }

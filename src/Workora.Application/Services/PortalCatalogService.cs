@@ -31,7 +31,7 @@ public sealed class PortalCatalogService(IPortalCatalogRepository repository, Ti
             .Where(space => HourlyBookingSchedule.HasFullHour(space.Branch)).ToArray();
         if (date is null || spaces.Length == 0) return spaces.Select(PortalCatalogMapping.ToSpace).ToArray();
 
-        var windows = await GetDayWindowsAsync(spaces.Select(space => space.Id).ToArray(), date.Value, ct);
+        var windows = await GetDayWindowsAsync(spaces.Select(space => space.Id).ToArray(), date.Value, now, ct);
         var bySpace = windows.ToLookup(window => window.SpaceId);
         return spaces.Where(space => HourlyBookingSchedule.GetSlots(space.Branch, date.Value, now, bySpace[space.Id])
                 .Any(slot => slot.Available && (search.Time is null || search.Time == slot.Hour)))
@@ -46,13 +46,13 @@ public sealed class PortalCatalogService(IPortalCatalogRepository repository, Ti
         var now = clock.GetUtcNow().UtcDateTime;
         if (date < BangkokTime.DateAt(now)) return [];
 
-        var windows = await GetDayWindowsAsync([id], date, ct);
+        var windows = await GetDayWindowsAsync([id], date, now, ct);
         return HourlyBookingSchedule.GetSlots(space.Branch, date, now, windows).ToArray();
     }
 
-    private Task<BookingWindow[]> GetDayWindowsAsync(Guid[] ids, DateOnly date, CancellationToken ct)
+    private Task<BookingWindow[]> GetDayWindowsAsync(Guid[] ids, DateOnly date, DateTime now, CancellationToken ct)
     {
         var (start, end) = BangkokTime.DayBounds(date);
-        return repository.ListBlockingWindowsAsync(ids, start, end, ct);
+        return repository.ListBlockingWindowsAsync(ids, start, end, now, ct);
     }
 }

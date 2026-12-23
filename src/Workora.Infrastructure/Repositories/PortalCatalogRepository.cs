@@ -39,10 +39,11 @@ public sealed class PortalCatalogRepository(ApplicationDbContext db) : IPortalCa
     public Task<Space?> FindSpaceAsync(Guid id, CancellationToken ct) =>
         PublishedSpaces.SingleOrDefaultAsync(space => space.Id == id, ct);
 
-    public Task<BookingWindow[]> ListBlockingWindowsAsync(Guid[] spaceIds, DateTime from, DateTime until,
+    public Task<BookingWindow[]> ListBlockingWindowsAsync(Guid[] spaceIds, DateTime from, DateTime until, DateTime now,
         CancellationToken ct) => db.Bookings.AsNoTracking()
         .Where(booking => spaceIds.Contains(booking.SpaceId) && booking.StartAt < until && booking.EndAt > from
-            && (booking.Status == BookingStatus.Confirmed || booking.Status == BookingStatus.PendingPayment))
+            && (booking.Status == BookingStatus.Confirmed
+                || (booking.Status == BookingStatus.PendingPayment && booking.ExpiresAt > now)))
         .Select(booking => new BookingWindow(booking.SpaceId, booking.StartAt, booking.EndAt))
         .ToArrayAsync(ct);
 }

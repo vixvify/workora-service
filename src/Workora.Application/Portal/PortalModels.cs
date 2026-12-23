@@ -9,7 +9,7 @@ public sealed record SpaceResponse(Guid Id, string Name, string Type, Guid Branc
     string Image, string ImageAlt, int Capacity, int HourlyPrice, string[] Amenities);
 
 public sealed record SpaceSearch(Guid? BranchId, SpaceType? Type, DateOnly? Date, int? Time, int? People, int? MaxPrice);
-public sealed record AvailabilitySlot(int Hour, bool Available);
+public sealed record AvailabilitySlot(int Hour, bool Available, string Status);
 public sealed record BookingWindow(Guid SpaceId, DateTime StartAt, DateTime EndAt);
 public sealed record MembershipPlan(string Id, string Name, string Description, int MonthlyPrice,
     int MeetingHours, bool AllBranches, int? DeskDays = null);

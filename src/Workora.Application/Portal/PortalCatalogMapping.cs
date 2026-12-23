@@ -1,4 +1,5 @@
 using Workora.Application.Validation;
+using Workora.Application.Bookings;
 using Workora.Domain.Entities;
 using Workora.Domain.Enums;
 
@@ -23,7 +24,7 @@ internal static class PortalCatalogMapping
 
         return new(space.Id, space.Name, type, space.BranchId, space.Description ?? "",
             Image(space.ImageUrl, image), space.ImageAlt ?? space.Name, space.Capacity,
-            (int)decimal.Ceiling(space.HourlyRate), space.Amenities);
+            SpacePricing.HourlyAmount(space.HourlyRate), space.Amenities);
     }
 
     private static string Image(string? image, string fallback) =>
