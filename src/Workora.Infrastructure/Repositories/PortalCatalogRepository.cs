@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Workora.Application.Portal;
 using Workora.Application.Repositories;
+using Workora.Application.Validation;
 using Workora.Domain.Entities;
 using Workora.Domain.Enums;
 using Workora.Infrastructure.Data;
@@ -10,8 +11,9 @@ namespace Workora.Infrastructure.Repositories;
 public sealed class PortalCatalogRepository(ApplicationDbContext db) : IPortalCatalogRepository
 {
     private IQueryable<Branch> PublishedBranches => db.Branches.AsNoTracking()
-        .Where(branch => branch.IsActive && branch.Latitude >= -85 && branch.Latitude <= 85
-            && branch.Longitude >= -180 && branch.Longitude <= 180);
+        .Where(branch => branch.IsActive
+            && branch.Latitude >= -PortalValueSchemas.LatitudeLimit && branch.Latitude <= PortalValueSchemas.LatitudeLimit
+            && branch.Longitude >= -PortalValueSchemas.LongitudeLimit && branch.Longitude <= PortalValueSchemas.LongitudeLimit);
 
     private IQueryable<Space> PublishedSpaces => db.Spaces.AsNoTracking()
         .Where(space => space.Status == SpaceStatus.Active && PublishedBranches.Any(branch => branch.Id == space.BranchId))

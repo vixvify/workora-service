@@ -2,6 +2,7 @@ using System.Text.Json;
 using Google.Apis.Auth;
 using Microsoft.AspNetCore.WebUtilities;
 using Workora.Application.Auth;
+using Workora.Application.Validation;
 
 namespace Workora.Api.Auth;
 
@@ -16,9 +17,7 @@ public sealed class GoogleIdentityProvider(HttpClient http, IConfiguration confi
         && configuration.GetSection("Authentication:Google:AllowedRedirectUris").GetChildren()
             .Any(entry => !string.IsNullOrWhiteSpace(entry.Value));
 
-    public bool AllowsCallback(string redirectUri) => Uri.TryCreate(redirectUri, UriKind.Absolute, out var uri)
-        && (uri.Scheme == Uri.UriSchemeHttps || (uri.IsLoopback && uri.Scheme == Uri.UriSchemeHttp))
-        && uri.UserInfo.Length == 0 && uri.Query.Length == 0 && uri.Fragment.Length == 0
+    public bool AllowsCallback(string redirectUri) => PortalValueSchemas.IsGoogleCallbackUri(redirectUri)
         && configuration.GetSection("Authentication:Google:AllowedRedirectUris").GetChildren()
             .Any(entry => string.Equals(entry.Value, redirectUri, StringComparison.Ordinal));
 
@@ -50,15 +49,14 @@ public sealed class GoogleIdentityProvider(HttpClient http, IConfiguration confi
             var identity = await GoogleJsonWebSignature.ValidateAsync(idToken,
                 new GoogleJsonWebSignature.ValidationSettings { Audience = [ClientId!] }).WaitAsync(ct);
 
-            if (!identity.EmailVerified || string.IsNullOrWhiteSpace(identity.Email)
-                || string.IsNullOrWhiteSpace(identity.Subject) || identity.Subject.Length > 255) return null;
+            if (!identity.EmailVerified) return null;
 
             // Nonce is read only after Google has verified the ID token signature and claims.
             using var claims = JsonDocument.Parse(WebEncoders.Base64UrlDecode(idToken.Split('.')[1]));
             if (!claims.RootElement.TryGetProperty("nonce", out var claim) || claim.GetString() != nonce) return null;
             if (claims.RootElement.TryGetProperty("azp", out var party) && party.GetString() != ClientId) return null;
 
-            return new(identity.Subject, identity.Email, identity.Name ?? "");
+            return PortalValueSchemas.ParseGoogleIdentity(identity.Subject, identity.Email, identity.Name);
         }
         catch (InvalidJwtException)
         {

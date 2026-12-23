@@ -1,8 +1,8 @@
-using System.Net.Mail;
 using System.Security.Cryptography;
 using System.Text;
 using Workora.Application.Auth;
 using Workora.Application.Repositories;
+using Workora.Application.Validation;
 using Workora.Domain.Entities;
 
 namespace Workora.Application.Services;
@@ -10,9 +10,6 @@ namespace Workora.Application.Services;
 public sealed class AuthService(IAuthRepository repository, IPasswordCredentials passwords,
     IGoogleIdentityProvider google, TimeProvider clock)
 {
-    public static bool IsEmail(string value) => value.Length <= 254
-        && MailAddress.TryCreate(value, out var address) && address.Address == value && address.Host.Contains('.');
-
     public async Task<bool> RegisterAsync(string name, string email, string password, CancellationToken ct)
     {
         var user = CreateUser(name, email);
@@ -22,7 +19,7 @@ public sealed class AuthService(IAuthRepository repository, IPasswordCredentials
 
     public async Task<SessionResponse?> LoginAsync(string email, string password, CancellationToken ct)
     {
-        var user = await repository.FindByEmailAsync(NormalizeEmail(email), ct);
+        var user = await repository.FindByEmailAsync(PortalValueSchemas.NormalizeEmail(email), ct);
         if (!passwords.Verify(user, password, out var needsRehash) || user is not { IsActive: true }) return null;
 
         if (needsRehash)
@@ -36,7 +33,8 @@ public sealed class AuthService(IAuthRepository repository, IPasswordCredentials
     public async Task<SessionUser?> GetSessionAsync(string token, CancellationToken ct)
     {
         var user = await repository.FindSessionUserAsync(Digest(token), UtcNow, ct);
-        return user is null ? null : new(user.Id, LimitName($"{user.FirstName} {user.LastName}".Trim()), user.Email);
+        return user is null ? null : new(user.Id,
+            PortalValueSchemas.LimitDisplayName($"{user.FirstName} {user.LastName}".Trim()), user.Email);
     }
 
     public Task LogoutAsync(string token, CancellationToken ct) => repository.RevokeSessionAsync(Digest(token), ct);
@@ -73,7 +71,7 @@ public sealed class AuthService(IAuthRepository repository, IPasswordCredentials
 
         var identity = await google.ExchangeAsync(callback.Code, transaction.RedirectUri,
             transaction.CodeVerifier, transaction.Nonce, ct);
-        if (identity is null || !IsEmail(NormalizeEmail(identity.Email))) return new(null, GoogleAuthError.Invalid);
+        if (identity is null) return new(null, GoogleAuthError.Invalid);
 
         var user = await repository.FindByGoogleSubjectAsync(identity.Subject, ct);
         if (user is null)
@@ -103,17 +101,16 @@ public sealed class AuthService(IAuthRepository repository, IPasswordCredentials
 
     private static User CreateUser(string name, string email)
     {
-        var names = LimitName(name.Trim()).Split(' ', 2, StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-        return new() { FirstName = names[0], LastName = names.Length == 2 ? names[1] : "", Email = NormalizeEmail(email) };
+        var names = PortalValueSchemas.LimitDisplayName(name.Trim())
+            .Split(' ', 2, StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        return new()
+        {
+            FirstName = names[0],
+            LastName = names.Length == 2 ? names[1] : "",
+            Email = PortalValueSchemas.NormalizeEmail(email)
+        };
     }
 
-    private static string LimitName(string name)
-    {
-        if (name.Length <= 100) return name;
-        return name[..(char.IsHighSurrogate(name[99]) ? 99 : 100)];
-    }
-
-    private static string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();
     private static string NewToken() => Base64Url(RandomNumberGenerator.GetBytes(32));
     private static string Digest(string token) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
     private static string Base64Url(byte[] bytes) => Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');

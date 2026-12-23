@@ -1,5 +1,6 @@
 using Workora.Application.Portal;
 using Workora.Application.Repositories;
+using Workora.Application.Validation;
 using Workora.Domain.Entities;
 using Workora.Domain.Enums;
 
@@ -88,15 +89,6 @@ public sealed class PortalCatalogService(IPortalCatalogRepository repository, Ti
             (int)decimal.Ceiling(space.HourlyRate), space.Amenities);
     }
 
-    private static string Image(string? image, string fallback)
-    {
-        if (image is not null && ((image.StartsWith('/') && !image.StartsWith("//", StringComparison.Ordinal)
-            && !image.Contains('\\')) || (image.StartsWith("https://", StringComparison.Ordinal)
-            && Uri.TryCreate(image, UriKind.Absolute, out var url) && url.UserInfo.Length == 0)))
-        {
-            return image;
-        }
-
-        return $"/images/workora/{fallback}.webp";
-    }
+    private static string Image(string? image, string fallback) =>
+        PortalValueSchemas.IsPublicImage(image) ? image : $"/images/workora/{fallback}.webp";
 }
