@@ -51,6 +51,13 @@ Configure `Portal:MembershipPlans`, `Portal:Promotions`, and `Portal:Faq` as arr
 
 For Google sign-in, set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_CALLBACK_URI` in Compose. When running on the host, set `Authentication__Google__ClientId`, `Authentication__Google__ClientSecret`, and `Authentication__Google__AllowedRedirectUris__0`. Set `WORKORA_PORTAL_URL` on the Portal server. The exact Portal callback URL must match Google Cloud and the Service allowlist. Existing password accounts keep their sign-in method when their email matches a Google identity.
 
+### Protect API endpoints
+
+Use `[Authorize]` for endpoints that require a Workora session, and
+`[Authorize(Policy = SessionAuthentication.AdminOnly)]` for endpoints reserved for administrators.
+Authorization uses the user's current role in PostgreSQL. Missing, expired, or revoked sessions
+return HTTP 401. An authenticated user who does not satisfy the role policy receives HTTP 403.
+
 ## Start with PostgreSQL
 
 Set `POSTGRES_PASSWORD` in your local `.env` file using `.env.example` as a template, then run:

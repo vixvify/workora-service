@@ -30,11 +30,12 @@ public sealed class AuthService(IAuthRepository repository, IPasswordCredentials
         return await CreateSessionAsync(user.Id, ct);
     }
 
-    public async Task<SessionUser?> GetSessionAsync(string token, CancellationToken ct)
+    public async Task<SessionIdentity?> GetSessionAsync(string token, CancellationToken ct)
     {
         var user = await repository.FindSessionUserAsync(Digest(token), UtcNow, ct);
-        return user is null ? null : new(user.Id,
-            PortalValueSchemas.LimitDisplayName($"{user.FirstName} {user.LastName}".Trim()), user.Email);
+        return user is null ? null : new(
+            new(user.Id, PortalValueSchemas.LimitDisplayName($"{user.FirstName} {user.LastName}".Trim()), user.Email),
+            user.Role);
     }
 
     public Task LogoutAsync(string token, CancellationToken ct) => repository.RevokeSessionAsync(Digest(token), ct);

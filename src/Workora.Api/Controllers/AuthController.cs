@@ -1,5 +1,9 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Workora.Api.Auth;
 using Workora.Application.Auth;
 using Workora.Application.Services;
 using Workora.Application.Validation;
@@ -23,17 +27,19 @@ public sealed class AuthController(AuthService service) : ControllerBase
         await service.LoginAsync(request.Email, request.Password, ct) is { } session ? Ok(session) : Unauthorized();
 
     [HttpGet("session")]
-    public async Task<ActionResult<SessionUser>> GetSession(CancellationToken ct)
-    {
-        var token = PortalValueSchemas.ParseBearerToken(Request.Headers.Authorization);
-        return token is not null && await service.GetSessionAsync(token, ct) is { } user ? Ok(user) : Unauthorized();
-    }
+    [Authorize]
+    public SessionUser GetSession() => new(
+        Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!),
+        User.Identity!.Name!,
+        User.FindFirstValue(ClaimTypes.Email)!);
 
     [HttpPost("logout")]
+    [Authorize]
     public async Task<IActionResult> Logout(CancellationToken ct)
     {
-        var token = PortalValueSchemas.ParseBearerToken(Request.Headers.Authorization);
-        if (token is null) return Unauthorized();
+        var token = await HttpContext.GetTokenAsync(SessionAuthenticationHandler.TokenName);
+        if (token is null) return Challenge();
+
         await service.LogoutAsync(token, ct);
         return NoContent();
     }

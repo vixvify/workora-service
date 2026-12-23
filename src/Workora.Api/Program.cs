@@ -17,6 +17,7 @@ if (string.IsNullOrWhiteSpace(connectionString))
 
 builder.Services.AddControllers();
 builder.Services.AddProblemDetails();
+builder.Services.AddWorkoraAuthentication();
 builder.Services.AddDbContext<ApplicationDbContext>(options => options.UseNpgsql(connectionString,
     postgres => postgres.MigrationsHistoryTable("__ef_migrations_history")));
 builder.Services.AddSingleton(TimeProvider.System);
@@ -51,5 +52,7 @@ await using (var scope = app.Services.CreateAsyncScope())
 app.UseExceptionHandler();
 app.UseRouting();
 app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
 app.MapControllers();
 app.Run();
