@@ -36,8 +36,8 @@ public static class AuthRequestRules
         value is null || value.Trim().Length >= 2 ? ValidationResult.Success : new("Name must have at least 2 characters.");
 
     public static ValidationResult? ValidatePassword(string? value) =>
-        value is null || value.EnumerateRunes().Count() is >= 15 and <= 128
-            ? ValidationResult.Success : new("Password must have between 15 and 128 characters.");
+        value is null || value.EnumerateRunes().Count() is >= 8 and <= 128
+            ? ValidationResult.Success : new("Password must be between 8 and 128 characters.");
 
     public static ValidationResult? ValidateEmail(string? value) =>
         value is null || EmailAddressSchema.IsValid(value.Trim())
