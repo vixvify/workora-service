@@ -1,6 +1,8 @@
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Workora.Application.Content.Contracts;
 using Workora.Application.Content.Services;
+using Workora.Web.Responses;
 
 namespace Workora.Api.Controllers.Content;
 
@@ -9,15 +11,24 @@ namespace Workora.Api.Controllers.Content;
 public sealed class PortalContentController(PortalContentService service) : ControllerBase
 {
     [HttpGet("membership/plans")]
-    public MembershipPlan[] GetMembershipPlans() => service.GetMembershipPlans();
+    public ActionResult<ApiSuccessResponse<MembershipPlan[]>> GetMembershipPlans() =>
+        Ok(ApiResponses.Success(service.GetMembershipPlans()));
 
     [HttpGet("promotions")]
-    public Promotion[] GetPromotions() => service.GetPromotions();
+    public ActionResult<ApiSuccessResponse<Promotion[]>> GetPromotions() =>
+        Ok(ApiResponses.Success(service.GetPromotions()));
 
     [HttpGet("faq")]
-    public Faq[] GetFaq() => service.GetFaq();
+    public ActionResult<ApiSuccessResponse<Faq[]>> GetFaq() =>
+        Ok(ApiResponses.Success(service.GetFaq()));
 
     [HttpGet("contact")]
-    public ActionResult<ContactInfo> GetContact() =>
-        service.GetContact() is { } contact ? Ok(contact) : StatusCode(StatusCodes.Status503ServiceUnavailable);
+    public ActionResult<ApiSuccessResponse<ContactInfo>> GetContact() =>
+        service.GetContact() is { } contact
+            ? Ok(ApiResponses.Success(contact))
+            : ApiResponses.Error(
+                StatusCodes.Status503ServiceUnavailable,
+                "CONTACT_UNAVAILABLE",
+                "Service Unavailable",
+                "Contact information is not configured.");
 }

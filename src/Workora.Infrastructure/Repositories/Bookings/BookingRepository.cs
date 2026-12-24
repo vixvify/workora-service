@@ -10,10 +10,18 @@ namespace Workora.Infrastructure.Repositories.Bookings;
 
 internal sealed class BookingRepository(ApplicationDbContext db) : IBookingRepository
 {
-    public Task<BookingSnapshot[]> ListAsync(Guid userId, int offset, int limit, CancellationToken ct) =>
-        Project(db.Bookings.AsNoTracking().Where(booking => booking.UserId == userId)
-            .OrderByDescending(booking => booking.CreatedAt).ThenByDescending(booking => booking.Id)
-            .Skip(offset).Take(limit)).ToArrayAsync(ct);
+    public async Task<(BookingSnapshot[] Items, int TotalItems)> ListAsync(Guid userId, int page, int pageSize, CancellationToken ct)
+    {
+        var query = db.Bookings.AsNoTracking().Where(booking => booking.UserId == userId);
+        var totalItems = await query.CountAsync(ct);
+        var items = await Project(query
+                .OrderByDescending(booking => booking.CreatedAt)
+                .ThenByDescending(booking => booking.Id)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize))
+            .ToArrayAsync(ct);
+        return (items, totalItems);
+    }
 
     public Task<BookingSnapshot?> FindAsync(Guid userId, Guid id, CancellationToken ct) =>
         Project(db.Bookings.AsNoTracking().Where(booking => booking.UserId == userId && booking.Id == id))

@@ -20,9 +20,9 @@ public sealed class CreateBookingRequest
 
 public sealed class BookingHistoryQuery
 {
-    [Range(0, int.MaxValue)]
-    public int Offset { get; init; }
+    [Range(1, 100000)]
+    public int Page { get; init; } = 1;
 
     [Range(1, 100)]
-    public int Limit { get; init; } = 50;
+    public int PageSize { get; init; } = 20;
 }

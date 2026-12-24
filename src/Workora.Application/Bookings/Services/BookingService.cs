@@ -1,3 +1,4 @@
+using Workora.Application.Common.Contracts;
 using Workora.Application.Common.Time;
 using Workora.Domain.Entities;
 using Workora.Domain.Enums;
@@ -12,10 +13,14 @@ namespace Workora.Application.Bookings.Services;
 
 public sealed class BookingService(IBookingRepository bookings, IPortalCatalogRepository catalog, TimeProvider clock)
 {
-    public async Task<BookingResponse[]> ListAsync(Guid userId, int offset, int limit, CancellationToken ct)
+    public async Task<PaginatedResponse<BookingResponse>> ListAsync(Guid userId, int page, int pageSize, CancellationToken ct)
     {
         var now = clock.GetUtcNow().UtcDateTime;
-        return (await bookings.ListAsync(userId, offset, limit, ct)).Select(booking => BookingResponseFactory.FromSnapshot(booking, now)).ToArray();
+        var (items, totalItems) = await bookings.ListAsync(userId, page, pageSize, ct);
+        var totalPages = totalItems == 0 ? 0 : (int)Math.Ceiling(totalItems / (double)pageSize);
+        var responses = items.Select(booking => BookingResponseFactory.FromSnapshot(booking, now)).ToArray();
+        var pagination = new PaginationMeta(page, pageSize, totalItems, totalPages, page < totalPages, page > 1);
+        return new(responses, pagination);
     }
 
     public async Task<BookingResponse?> FindAsync(Guid userId, Guid id, CancellationToken ct) =>
