@@ -1,3 +1,4 @@
+using Workora.Application.Common.Contracts;
 using Workora.Domain.Entities;
 using Workora.Domain.Enums;
 using Workora.Application.Bookings.Contracts;
@@ -6,6 +7,9 @@ namespace Workora.Application.Bookings.Factories;
 
 internal static class BookingResponseFactory
 {
+    internal static PaginatedResponse<BookingResponse> FromPage(PaginatedResponse<BookingSnapshot> page, DateTime now) =>
+        new(page.Items.Select(booking => FromSnapshot(booking, now)).ToArray(), page.Pagination);
+
     internal static BookingResponse FromCreated(Booking booking, Space space, Payment payment) =>
         new(booking.Id, booking.BookingNumber, space.Id, space.Name, space.Branch.Name,
             booking.StartAt, booking.EndAt, booking.TotalAmount, booking.Status.ToString(), booking.CancelledAt,

@@ -62,13 +62,20 @@ For Google sign-in, set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_
 Create a booking with `{ "spaceId": "...", "date": "YYYY-MM-DD", "startHour": 10, "durationHours": 1 }`.
 The Service interprets the date and hour in Bangkok, checks branch hours, calculates the amount,
 and saves the confirmed booking and successful mock payment together. History is scoped to the
-current user and supports `offset` and `limit`. Cancelling an upcoming booking releases the slot,
+current user and accepts one-based `page` and `pageSize`. The response includes `items` and
+`pagination`. Requests beyond the last page return the last available page. An empty history
+uses page 1 with zero total pages. Cancelling an upcoming booking releases the slot,
 preserves the payment record, and can be safely retried. PostgreSQL rejects overlapping requests
 with HTTP 409.
 
 Availability retains the boolean `available` and adds `status` with values `available`, `booked`,
 or `elapsed`. The Portal shows the next day if the current day's slots have all elapsed.
 When contact details are unconfigured, the Portal offers a link to branch details.
+
+### Module errors
+
+Auth, Bookings, Catalog, and Content define their own error codes and messages. The Web middleware
+maps their error kinds to HTTP status codes and returns the standard error envelope.
 
 ### Protect API endpoints
 

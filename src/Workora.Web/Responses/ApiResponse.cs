@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
+
 
 namespace Workora.Web.Responses;
 
@@ -51,16 +51,5 @@ public static class ApiResponses
         IReadOnlyList<ApiErrorField>? errors = null) =>
         new(false, status, statusCode, error, message ?? error, errors);
 
-    public static ObjectResult Error(
-        int status,
-        string statusCode,
-        string error,
-        string? message = null,
-        IReadOnlyList<ApiErrorField>? errors = null) =>
-        new(ErrorBody(status, statusCode, error, message, errors)) { StatusCode = status };
 
-    public static ObjectResult NotFound(
-        string message = "Resource was not found.",
-        string statusCode = "NOT_FOUND") =>
-        Error(StatusCodes.Status404NotFound, statusCode, "Not Found", message);
 }

@@ -17,12 +17,3 @@ public sealed class CreateBookingRequest
     [Range(1, 24)]
     public int DurationHours { get; init; } = 1;
 }
-
-public sealed class BookingHistoryQuery
-{
-    [Range(1, 100000)]
-    public int Page { get; init; } = 1;
-
-    [Range(1, 100)]
-    public int PageSize { get; init; } = 20;
-}

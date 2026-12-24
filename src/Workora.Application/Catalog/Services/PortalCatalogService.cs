@@ -1,5 +1,6 @@
 using Workora.Application.Common.Time;
 using Workora.Application.Catalog.Contracts;
+using Workora.Application.Catalog.Errors;
 using Workora.Application.Catalog.Factories;
 using Workora.Application.Catalog.Repositories;
 using Workora.Application.Catalog.Scheduling;
@@ -12,15 +13,15 @@ public sealed class PortalCatalogService(IPortalCatalogRepository repository, Ti
         (await repository.ListBranchesAsync(ct)).Where(HourlyBookingSchedule.HasFullHour)
             .Select(CatalogResponseFactory.ToBranch).ToArray();
 
-    public async Task<BranchResponse?> GetBranchAsync(Guid id, CancellationToken ct) =>
+    public async Task<BranchResponse> GetBranchAsync(Guid id, CancellationToken ct) =>
         await repository.FindBranchAsync(id, ct) is { } branch && HourlyBookingSchedule.HasFullHour(branch)
             ? CatalogResponseFactory.ToBranch(branch)
-            : null;
+            : throw CatalogErrors.BranchNotFound();
 
-    public async Task<SpaceResponse?> GetSpaceAsync(Guid id, CancellationToken ct) =>
+    public async Task<SpaceResponse> GetSpaceAsync(Guid id, CancellationToken ct) =>
         await repository.FindSpaceAsync(id, ct) is { } space && HourlyBookingSchedule.HasFullHour(space.Branch)
             ? CatalogResponseFactory.ToSpace(space)
-            : null;
+            : throw CatalogErrors.SpaceNotFound();
 
     public async Task<SpaceResponse[]> GetSpacesAsync(SpaceSearch search, CancellationToken ct)
     {
@@ -40,10 +41,10 @@ public sealed class PortalCatalogService(IPortalCatalogRepository repository, Ti
             .Select(CatalogResponseFactory.ToSpace).ToArray();
     }
 
-    public async Task<AvailabilitySlot[]?> GetAvailabilityAsync(Guid id, DateOnly date, CancellationToken ct)
+    public async Task<AvailabilitySlot[]> GetAvailabilityAsync(Guid id, DateOnly date, CancellationToken ct)
     {
         var space = await repository.FindSpaceAsync(id, ct);
-        if (space is null || !HourlyBookingSchedule.HasFullHour(space.Branch)) return null;
+        if (space is null || !HourlyBookingSchedule.HasFullHour(space.Branch)) throw CatalogErrors.SpaceNotFound();
 
         var now = clock.GetUtcNow().UtcDateTime;
         if (date < BangkokTime.DateAt(now)) return [];

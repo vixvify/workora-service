@@ -15,7 +15,5 @@ public sealed class BranchesController(PortalCatalogService service) : Controlle
 
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<ApiSuccessResponse<BranchResponse>>> Get(Guid id, CancellationToken ct) =>
-        await service.GetBranchAsync(id, ct) is { } branch
-            ? Ok(ApiResponses.Success(branch))
-            : ApiResponses.NotFound("Branch was not found.", "BRANCH_NOT_FOUND");
+        Ok(ApiResponses.Success(await service.GetBranchAsync(id, ct)));
 }

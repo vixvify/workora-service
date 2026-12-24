@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Http;
+
 using Microsoft.AspNetCore.Mvc;
 using Workora.Application.Content.Contracts;
 using Workora.Application.Content.Services;
@@ -24,11 +24,5 @@ public sealed class PortalContentController(PortalContentService service) : Cont
 
     [HttpGet("contact")]
     public ActionResult<ApiSuccessResponse<ContactInfo>> GetContact() =>
-        service.GetContact() is { } contact
-            ? Ok(ApiResponses.Success(contact))
-            : ApiResponses.Error(
-                StatusCodes.Status503ServiceUnavailable,
-                "CONTACT_UNAVAILABLE",
-                "Service Unavailable",
-                "Contact information is not configured.");
+        Ok(ApiResponses.Success(service.GetContact()));
 }

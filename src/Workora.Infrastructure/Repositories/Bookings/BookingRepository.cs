@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using Workora.Application.Common.Contracts;
+using Workora.Application.Common.Pagination;
 using Npgsql;
 using Workora.Domain.Entities;
 using Workora.Domain.Enums;
@@ -10,17 +12,17 @@ namespace Workora.Infrastructure.Repositories.Bookings;
 
 internal sealed class BookingRepository(ApplicationDbContext db) : IBookingRepository
 {
-    public async Task<(BookingSnapshot[] Items, int TotalItems)> ListAsync(Guid userId, int page, int pageSize, CancellationToken ct)
+    public async Task<PaginatedResponse<BookingSnapshot>> ListAsync(Guid userId, int page, int pageSize, CancellationToken ct)
     {
         var query = db.Bookings.AsNoTracking().Where(booking => booking.UserId == userId);
-        var totalItems = await query.CountAsync(ct);
+        var (offset, pagination) = Pagination.Resolve(page, pageSize, await query.CountAsync(ct));
         var items = await Project(query
                 .OrderByDescending(booking => booking.CreatedAt)
                 .ThenByDescending(booking => booking.Id)
-                .Skip((page - 1) * pageSize)
-                .Take(pageSize))
+                .Skip(offset)
+                .Take(pagination.PageSize))
             .ToArrayAsync(ct);
-        return (items, totalItems);
+        return new(items, pagination);
     }
 
     public Task<BookingSnapshot?> FindAsync(Guid userId, Guid id, CancellationToken ct) =>

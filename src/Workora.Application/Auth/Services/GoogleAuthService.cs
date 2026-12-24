@@ -1,4 +1,5 @@
 using Workora.Application.Auth.Contracts;
+using Workora.Application.Auth.Errors;
 using Workora.Application.Auth.Factories;
 using Workora.Application.Auth.Integrations;
 using Workora.Application.Auth.Repositories;
@@ -9,10 +10,10 @@ namespace Workora.Application.Auth.Services;
 public sealed class GoogleAuthService(IAuthRepository users, IGoogleTransactionRepository transactions,
     IGoogleIdentityProvider google, SessionService sessions, TimeProvider clock)
 {
-    public async Task<GoogleStartResult> StartGoogleAsync(string redirectUri, CancellationToken ct)
+    public async Task<GoogleAuthorization> StartGoogleAsync(string redirectUri, CancellationToken ct)
     {
-        if (!google.IsConfigured) return new(null, GoogleAuthError.Unavailable);
-        if (!google.AllowsCallback(redirectUri)) return new(null, GoogleAuthError.Invalid);
+        if (!google.IsConfigured) throw AuthErrors.GoogleUnavailable();
+        if (!google.AllowsCallback(redirectUri)) throw AuthErrors.GoogleFailed();
 
         var transaction = AuthTokens.Create();
         var state = AuthTokens.Create();
@@ -30,21 +31,21 @@ public sealed class GoogleAuthService(IAuthRepository users, IGoogleTransactionR
         }, now, ct);
 
         var url = google.GetAuthorizationUrl(redirectUri, state, nonce, AuthTokens.CodeChallenge(verifier));
-        return new(GoogleAuthResponseFactory.CreateAuthorization(url, transaction), GoogleAuthError.None);
+        return GoogleAuthResponseFactory.CreateAuthorization(url, transaction);
     }
 
-    public async Task<GoogleCallbackResult> CompleteGoogleAsync(GoogleCallback callback, CancellationToken ct)
+    public async Task<SessionResponse> CompleteGoogleAsync(GoogleCallback callback, CancellationToken ct)
     {
-        if (!google.IsConfigured) return new(null, GoogleAuthError.Unavailable);
-        if (!google.AllowsCallback(callback.RedirectUri)) return new(null, GoogleAuthError.Invalid);
+        if (!google.IsConfigured) throw AuthErrors.GoogleUnavailable();
+        if (!google.AllowsCallback(callback.RedirectUri)) throw AuthErrors.GoogleFailed();
 
         var transaction = await transactions.TakeGoogleTransactionAsync(AuthTokens.Digest(callback.Transaction),
             AuthTokens.Digest(callback.State), callback.RedirectUri, clock.GetUtcNow().UtcDateTime, ct);
-        if (transaction is null) return new(null, GoogleAuthError.Invalid);
+        if (transaction is null) throw AuthErrors.GoogleFailed();
 
         var identity = await google.ExchangeAsync(callback.Code, transaction.RedirectUri,
             transaction.CodeVerifier, transaction.Nonce, ct);
-        if (identity is null) return new(null, GoogleAuthError.Invalid);
+        if (identity is null) throw AuthErrors.GoogleFailed();
 
         var user = await users.FindByGoogleSubjectAsync(identity.Subject, ct);
         if (user is null)
@@ -55,10 +56,10 @@ public sealed class GoogleAuthService(IAuthRepository users, IGoogleTransactionR
             user = await users.TryAddUserAsync(candidate, ct)
                 ? candidate
                 : await users.FindByGoogleSubjectAsync(identity.Subject, ct);
-            if (user is null) return new(null, GoogleAuthError.Conflict);
+            if (user is null) throw AuthErrors.EmailAlreadyExists();
         }
 
-        if (!user.IsActive) return new(null, GoogleAuthError.Invalid);
-        return new(await sessions.CreateAsync(user.Id, ct), GoogleAuthError.None);
+        if (!user.IsActive) throw AuthErrors.GoogleFailed();
+        return await sessions.CreateAsync(user.Id, ct);
     }
 }

@@ -19,27 +19,17 @@ public sealed class AuthController(AuthService service, SessionService sessions)
 {
     [HttpPost("register")]
     [EnableRateLimiting(WorkoraPipeline.AuthRateLimit)]
-    public async Task<IActionResult> Register(RegisterRequest request, CancellationToken ct) =>
-        await service.RegisterAsync(request.Name, request.Email, request.Password, ct)
-            ? StatusCode(
-                StatusCodes.Status201Created,
-                ApiResponses.Success<object?>(null, StatusCodes.Status201Created, "CREATED", "Account created."))
-            : ApiResponses.Error(
-                StatusCodes.Status409Conflict,
-                "EMAIL_ALREADY_EXISTS",
-                "Conflict",
-                "An account already exists for this email.");
+    public async Task<IActionResult> Register(RegisterRequest request, CancellationToken ct)
+    {
+        await service.RegisterAsync(request.Name, request.Email, request.Password, ct);
+        return StatusCode(StatusCodes.Status201Created,
+            ApiResponses.Success<object?>(null, StatusCodes.Status201Created, "CREATED", "Account created."));
+    }
 
     [HttpPost("login")]
     [EnableRateLimiting(WorkoraPipeline.AuthRateLimit)]
     public async Task<ActionResult<ApiSuccessResponse<SessionResponse>>> Login(LoginRequest request, CancellationToken ct) =>
-        await service.LoginAsync(request.Email, request.Password, ct) is { } session
-            ? Ok(ApiResponses.Success(session))
-            : ApiResponses.Error(
-                StatusCodes.Status401Unauthorized,
-                "INVALID_CREDENTIALS",
-                "Unauthorized",
-                "Invalid email or password.");
+        Ok(ApiResponses.Success(await service.LoginAsync(request.Email, request.Password, ct)));
 
     [HttpGet("session")]
     [Authorize]

@@ -1,9 +1,11 @@
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.DependencyInjection;
+using Workora.Application.Common.Errors;
 using Workora.Web.Middleware.Authentication;
 using Workora.Web.Responses;
 
@@ -67,17 +69,11 @@ public static class WorkoraPipeline
 
     public static void UseWorkoraWeb(this WebApplication app)
     {
-        app.UseExceptionHandler(exceptionApp =>
+        app.UseExceptionHandler(new ExceptionHandlerOptions
         {
-            exceptionApp.Run(async context =>
-            {
-                context.Response.StatusCode = StatusCodes.Status500InternalServerError;
-                await context.Response.WriteAsJsonAsync(ApiResponses.ErrorBody(
-                    StatusCodes.Status500InternalServerError,
-                    "INTERNAL_ERROR",
-                    "Internal Server Error",
-                    "An unexpected error occurred."));
-            });
+            ExceptionHandler = ApiExceptionHandler.WriteAsync,
+            AllowStatusCode404Response = true,
+            SuppressDiagnosticsCallback = context => context.Exception is ModuleException
         });
 
         app.UseStatusCodePages(async statusContext =>
