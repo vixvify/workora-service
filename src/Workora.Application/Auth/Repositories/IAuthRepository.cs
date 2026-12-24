@@ -6,6 +6,6 @@ public interface IAuthRepository
 {
     Task<User?> FindByEmailAsync(string email, CancellationToken ct);
     Task<User?> FindByGoogleSubjectAsync(string subject, CancellationToken ct);
-    Task<bool> TryAddUserAsync(User user, CancellationToken ct);
+    Task AddUserAsync(User user, CancellationToken ct);
     Task UpdatePasswordHashAsync(Guid userId, string previousHash, string updatedHash, CancellationToken ct);
 }

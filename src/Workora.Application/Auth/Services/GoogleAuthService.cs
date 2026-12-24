@@ -53,10 +53,16 @@ public sealed class GoogleAuthService(IAuthRepository users, IGoogleTransactionR
             var candidate = AccountProfile.Create(
                 string.IsNullOrWhiteSpace(identity.Name) ? identity.Email : identity.Name, identity.Email);
             candidate.GoogleSubject = identity.Subject;
-            user = await users.TryAddUserAsync(candidate, ct)
-                ? candidate
-                : await users.FindByGoogleSubjectAsync(identity.Subject, ct);
-            if (user is null) throw AuthErrors.EmailAlreadyExists();
+            try
+            {
+                await users.AddUserAsync(candidate, ct);
+                user = candidate;
+            }
+            catch (AccountConflictException)
+            {
+                user = await users.FindByGoogleSubjectAsync(identity.Subject, ct)
+                    ?? throw AuthErrors.EmailAlreadyExists();
+            }
         }
 
         if (!user.IsActive) throw AuthErrors.GoogleFailed();

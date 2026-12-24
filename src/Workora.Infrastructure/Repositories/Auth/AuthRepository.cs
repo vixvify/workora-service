@@ -1,8 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using Workora.Application.Auth.Errors;
+using Workora.Application.Auth.Repositories;
 using Workora.Domain.Entities;
 using Workora.Infrastructure.Data;
-using Workora.Application.Auth.Repositories;
 
 namespace Workora.Infrastructure.Repositories.Auth;
 
@@ -14,13 +15,12 @@ internal sealed class AuthRepository(ApplicationDbContext db) : IAuthRepository
     public Task<User?> FindByGoogleSubjectAsync(string subject, CancellationToken ct) =>
         db.Users.AsNoTracking().SingleOrDefaultAsync(user => user.GoogleSubject == subject, ct);
 
-    public async Task<bool> TryAddUserAsync(User user, CancellationToken ct)
+    public async Task AddUserAsync(User user, CancellationToken ct)
     {
         db.Users.Add(user);
         try
         {
             await db.SaveChangesAsync(ct);
-            return true;
         }
         catch (DbUpdateException exception) when (exception.InnerException is PostgresException
         {
@@ -29,7 +29,7 @@ internal sealed class AuthRepository(ApplicationDbContext db) : IAuthRepository
         })
         {
             db.Entry(user).State = EntityState.Detached;
-            return false;
+            throw new AccountConflictException(exception);
         }
     }
 

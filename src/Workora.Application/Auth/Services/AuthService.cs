@@ -13,7 +13,14 @@ public sealed class AuthService(IAuthRepository repository, IPasswordCredentials
     {
         var user = AccountProfile.Create(name, email);
         user.PasswordHash = passwords.Hash(user, password);
-        if (!await repository.TryAddUserAsync(user, ct)) throw AuthErrors.EmailAlreadyExists();
+        try
+        {
+            await repository.AddUserAsync(user, ct);
+        }
+        catch (AccountConflictException)
+        {
+            throw AuthErrors.EmailAlreadyExists();
+        }
     }
 
     public async Task<SessionResponse> LoginAsync(string email, string password, CancellationToken ct)

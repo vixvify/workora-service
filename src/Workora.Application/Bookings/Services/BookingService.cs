@@ -65,7 +65,14 @@ public sealed class BookingService(IBookingRepository bookings, IPortalCatalogRe
         };
         booking.Payments.Add(payment);
 
-        if (!await bookings.TryAddAsync(booking, now, ct)) throw BookingErrors.SlotUnavailable();
+        try
+        {
+            await bookings.AddAsync(booking, now, ct);
+        }
+        catch (BookingSlotConflictException)
+        {
+            throw BookingErrors.SlotUnavailable();
+        }
 
         return BookingResponseFactory.FromCreated(booking, space, payment);
     }

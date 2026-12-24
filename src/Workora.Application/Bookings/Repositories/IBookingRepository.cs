@@ -8,6 +8,6 @@ public interface IBookingRepository
 {
     Task<PaginatedResponse<BookingSnapshot>> ListAsync(Guid userId, int page, int pageSize, CancellationToken ct);
     Task<BookingSnapshot?> FindAsync(Guid userId, Guid id, CancellationToken ct);
-    Task<bool> TryAddAsync(Booking booking, DateTime now, CancellationToken ct);
+    Task AddAsync(Booking booking, DateTime now, CancellationToken ct);
     Task CancelAsync(Guid userId, Guid id, DateTime now, CancellationToken ct);
 }

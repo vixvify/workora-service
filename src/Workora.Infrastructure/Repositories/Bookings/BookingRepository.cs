@@ -6,6 +6,7 @@ using Workora.Domain.Entities;
 using Workora.Domain.Enums;
 using Workora.Infrastructure.Data;
 using Workora.Application.Bookings.Contracts;
+using Workora.Application.Bookings.Errors;
 using Workora.Application.Bookings.Repositories;
 
 namespace Workora.Infrastructure.Repositories.Bookings;
@@ -29,7 +30,7 @@ internal sealed class BookingRepository(ApplicationDbContext db) : IBookingRepos
         Project(db.Bookings.AsNoTracking().Where(booking => booking.UserId == userId && booking.Id == id))
             .SingleOrDefaultAsync(ct);
 
-    public async Task<bool> TryAddAsync(Booking booking, DateTime now, CancellationToken ct)
+    public async Task AddAsync(Booking booking, DateTime now, CancellationToken ct)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
 
@@ -44,7 +45,6 @@ internal sealed class BookingRepository(ApplicationDbContext db) : IBookingRepos
         {
             await db.SaveChangesAsync(ct);
             await transaction.CommitAsync(ct);
-            return true;
         }
         catch (DbUpdateException exception) when (exception.InnerException is PostgresException
         {
@@ -52,7 +52,7 @@ internal sealed class BookingRepository(ApplicationDbContext db) : IBookingRepos
             ConstraintName: "exclude_overlapping_bookings"
         })
         {
-            return false;
+            throw new BookingSlotConflictException(exception);
         }
     }
 
