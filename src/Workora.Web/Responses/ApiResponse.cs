@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
@@ -8,10 +9,13 @@ public sealed record ApiSuccessResponse<T>(
     int Status,
     string StatusCode,
     T Data,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     string? Message = null);
 
 public sealed record ApiErrorField(
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     string? Field,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     string? Code,
     string Message);
 
@@ -20,7 +24,9 @@ public sealed record ApiErrorResponse(
     int Status,
     string StatusCode,
     string Error,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     string? Message = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     IReadOnlyList<ApiErrorField>? Errors = null);
 
 public static class ApiResponses
