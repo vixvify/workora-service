@@ -1,6 +1,9 @@
-using Workora.Application.Services;
 using Workora.Infrastructure;
 using Workora.Web.Middleware;
+using Workora.Application.Auth.Services;
+using Workora.Application.Bookings.Services;
+using Workora.Application.Catalog.Services;
+using Workora.Application.Content.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 

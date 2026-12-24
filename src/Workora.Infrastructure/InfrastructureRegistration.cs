@@ -1,11 +1,17 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Workora.Application.Auth;
-using Workora.Application.Repositories;
-using Workora.Infrastructure.Auth;
 using Workora.Infrastructure.Data;
-using Workora.Infrastructure.Repositories;
+using Workora.Application.Auth.Integrations;
+using Workora.Application.Auth.Repositories;
+using Workora.Application.Bookings.Repositories;
+using Workora.Application.Catalog.Repositories;
+using Workora.Application.Content.Repositories;
+using Workora.Infrastructure.Integrations.Auth;
+using Workora.Infrastructure.Repositories.Auth;
+using Workora.Infrastructure.Repositories.Bookings;
+using Workora.Infrastructure.Repositories.Catalog;
+using Workora.Infrastructure.Repositories.Content;
 
 namespace Workora.Infrastructure;
 

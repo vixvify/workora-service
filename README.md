@@ -4,11 +4,15 @@ ASP.NET Core Web API with an EF Core Code First model for PostgreSQL.
 
 | Project | Responsibility |
 | --- | --- |
-| `Workora.Api` | Application host and HTTP controllers |
-| `Workora.Web` | Request schemas, authentication, authorization, and other HTTP middleware |
-| `Workora.Application` | Use cases, repository contracts, catalog mapping, and shared Bangkok time conversion |
-| `Workora.Infrastructure` | PostgreSQL repositories, EF Core migrations, password hashing, and the Google provider |
-| `Workora.Domain` | Entities and enums |
+| `Workora.Api` | Starts the host, wires dependencies, and maps HTTP routes. Controllers are grouped under `Auth`, `Bookings`, `Catalog`, and `Content`. |
+| `Workora.Web` | Validates wire input in feature-specific `Schemas` and handles authentication, authorization, rate limiting, and errors in `Middleware`. |
+| `Workora.Application` | Organizes use cases into `Auth`, `Bookings`, `Catalog`, and `Content`. Each feature owns its services, contracts, repository ports, and any response factories or policies it needs. `Common` holds shared time, price, and email rules. |
+| `Workora.Infrastructure` | Implements repository ports under feature folders. `Data` owns EF mapping, migrations, and audit timestamps. `Integrations/Auth` owns password hashing and Google calls. |
+| `Workora.Domain` | Owns the persisted entities and their enums. |
+
+A request flows from a controller through a web schema into an application service. The service
+uses repository ports and delegates response field selection and representation to feature factories.
+Infrastructure implements those ports. Domain types have no dependency on the host or the database provider.
 
 ## Database schema
 
@@ -30,7 +34,7 @@ erDiagram
 
 Booking and audit timestamps are stored as `timestamptz` and use UTC `DateTime` values in C#. Branch opening hours use `TimeOnly` and must start and end on the same day. `ApplicationDbContext` sets both audit timestamps on insert and advances `UpdatedAt` on updates made through `SaveChanges`.
 
-Availability is derived from bookings. PostgreSQL rejects overlapping `PendingPayment` and `Confirmed` bookings for a space and allows adjacent slots. The future booking workflow should set `ExpiresAt` 10 minutes after creating a pending hold and transition expired holds to `Expired`. A pending hold continues blocking until its status changes. `Completed`, `Cancelled`, and `Expired` bookings leave the slot available.
+Availability is derived from bookings. PostgreSQL rejects overlapping `PendingPayment` and `Confirmed` bookings for a space and allows adjacent slots. A pending hold blocks availability until its expiry. The booking write expires overlapping stale holds in the same transaction that creates a booking and its mock payment. `Completed`, `Cancelled`, and `Expired` bookings leave the slot available.
 
 ## Workora Portal API
 
@@ -41,21 +45,35 @@ Set `WORKORA_API_URL=http://localhost:5104` on the Portal server. The Service ex
 | Branches | `GET /api/branches`, `GET /api/branches/{id}` |
 | Spaces | `GET /api/spaces`, `GET /api/spaces/{id}`, `GET /api/spaces/{id}/availability?date=YYYY-MM-DD` |
 | Public content | `GET /api/membership/plans`, `GET /api/promotions`, `GET /api/faq`, `GET /api/contact` |
+| Bookings | `POST /api/bookings`, `GET /api/bookings`, `GET /api/bookings/{id}`, `POST /api/bookings/{id}/cancel` |
 | Accounts | `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/session`, `POST /api/auth/logout` |
 | Google sign-in | `POST /api/auth/google/start`, `POST /api/auth/google/callback` |
 
 The `PortalApi` migration adds public catalog metadata and PostgreSQL storage for sessions and Google sign-in transactions. The API applies it automatically before accepting requests. Branches appear in the public catalog when active, when their map coordinates are set, and when their opening hours contain at least one complete hour. The Portal displays whole-baht prices, so the API rounds displayed hourly amounts up and uses that same ceiling for price filters.
 
-Space search supports `branch`, `type` (`desk`, `meeting`, `office`), `date`, `time`, `people`, and `maxPrice`. Availability uses complete one-hour slots in Bangkok time and blocks confirmed bookings and pending holds until their status changes.
+Space search supports `branch`, `type` (`desk`, `meeting`, `office`), `date`, `time`, `people`, and `maxPrice`. Availability uses complete one-hour slots in Bangkok time and blocks confirmed bookings and unexpired pending holds.
 
 Configure `Portal:MembershipPlans`, `Portal:Promotions`, and `Portal:Faq` as arrays in ASP.NET Core configuration. Properties match the Portal's response contract. For contact, set `Portal:Contact:Name`, `Portal:Contact:Email`, and `Portal:Contact:Address`, plus optional `Portal:Contact:Phone` in E.164 format. Compose reads contact values from `PORTAL_CONTACT_*` in `.env.example`. Unconfigured lists return empty arrays and an unconfigured contact route returns HTTP 503.
 
 For Google sign-in, set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_CALLBACK_URI` in Compose. When running on the host, set `Authentication__Google__ClientId`, `Authentication__Google__ClientSecret`, and `Authentication__Google__AllowedRedirectUris__0`. Set `WORKORA_PORTAL_URL` on the Portal server. The exact Portal callback URL must match Google Cloud and the Service allowlist. Existing password accounts keep their sign-in method when their email matches a Google identity.
 
+### Booking and availability
+
+Create a booking with `{ "spaceId": "...", "date": "YYYY-MM-DD", "startHour": 10, "durationHours": 1 }`.
+The Service interprets the date and hour in Bangkok, checks branch hours, calculates the amount,
+and saves the confirmed booking and successful mock payment together. History is scoped to the
+current user and supports `offset` and `limit`. Cancelling an upcoming booking releases the slot,
+preserves the payment record, and can be safely retried. PostgreSQL rejects overlapping requests
+with HTTP 409.
+
+Availability retains the boolean `available` and adds `status` with values `available`, `booked`,
+or `elapsed`. The Portal shows the next day if the current day's slots have all elapsed.
+When contact details are unconfigured, the Portal offers a link to branch details.
+
 ### Protect API endpoints
 
 Use `[Authorize]` for endpoints that require a Workora session, and
-`[Authorize(Policy = SessionAuthentication.AdminOnly)]` from `Workora.Web.Middleware` for administrator endpoints.
+`[Authorize(Policy = SessionAuthentication.AdminOnly)]` from `Workora.Web.Middleware.Authentication` for administrator endpoints.
 Authorization uses the user's current role in PostgreSQL. Missing, expired, or revoked sessions
 return HTTP 401. An authenticated user who does not satisfy the role policy receives HTTP 403.
 
