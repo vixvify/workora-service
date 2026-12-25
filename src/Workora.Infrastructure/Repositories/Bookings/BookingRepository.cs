@@ -28,12 +28,19 @@ internal sealed class BookingRepository(ApplicationDbContext db) : IBookingRepos
         Project(db.Bookings.AsNoTracking().Where(booking => booking.UserId == userId && booking.Id == id))
             .SingleOrDefaultAsync(ct);
 
-    public async Task AddAsync(Booking booking, DateTime now, CancellationToken ct)
+    public async Task AddAsync(Booking booking, DateTime spaceRevision, DateTime branchRevision, DateTime now, CancellationToken ct)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
 
         await db.Database.ExecuteSqlInterpolatedAsync(
             $"SELECT id FROM spaces WHERE id = {booking.SpaceId} FOR NO KEY UPDATE", ct);
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT id FROM branches WHERE id = (SELECT branch_id FROM spaces WHERE id = {booking.SpaceId}) FOR SHARE", ct);
+
+        // Keep the quoted rate and opening hours consistent with concurrent admin updates.
+        var current = await db.Spaces.AnyAsync(space => space.Id == booking.SpaceId
+            && space.UpdatedAt == spaceRevision && space.Branch.UpdatedAt == branchRevision, ct);
+        if (!current) throw new DbUpdateConcurrencyException();
 
         await db.Bookings.Where(existing => existing.SpaceId == booking.SpaceId
             && existing.StartAt < booking.EndAt && existing.EndAt > booking.StartAt

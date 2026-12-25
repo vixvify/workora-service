@@ -87,6 +87,27 @@ Use `[Authorize]` for endpoints that require a Workora session, and
 Authorization uses the user's current role in PostgreSQL. Missing, expired, or revoked sessions
 return HTTP 401. An authenticated user who does not satisfy the role policy receives HTTP 403.
 
+## Admin area
+
+Register the initial administrator as an ordinary account, then promote that
+existing account with the API container. This command works only for initial
+setup and revokes the promoted account's existing sessions.
+
+```powershell
+docker compose exec api dotnet Workora.Api.dll --bootstrap-admin admin@example.com
+```
+
+Sign in again and open `/admin` on the Portal. Administrators can create and
+edit branches and spaces, change availability and pricing, and view bookings
+by branch and Bangkok date. Closing a branch or space keeps its booking
+history. Admin endpoints live under `/api/admin` and require the Admin role.
+
+Set the `R2_*` settings from `.env.example` on the Service to upload images.
+Use a bucket-scoped R2 read/write token and an HTTPS public bucket domain.
+The Service accepts JPEG, PNG, and WebP files up to 5 MB, stores them under
+`workora/images/`, and keeps credentials on the Service. Branch and space
+updates can keep, replace, or remove their current cover image.
+
 ## Start with PostgreSQL
 
 Set `POSTGRES_PASSWORD` in your local `.env` file using `.env.example` as a template, then run:

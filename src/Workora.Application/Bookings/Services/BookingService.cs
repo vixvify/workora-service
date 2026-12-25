@@ -43,9 +43,9 @@ public sealed class BookingService(IBookingRepository bookings, ISpaceRepository
 
         try
         {
-            await bookings.AddAsync(booking, now, ct);
+            await bookings.AddAsync(booking, space.UpdatedAt, space.Branch.UpdatedAt, now, ct);
         }
-        catch (Exception error) when (conflicts.IsOverlappingBooking(error))
+        catch (Exception error) when (conflicts.IsOverlappingBooking(error) || conflicts.IsStaleUpdate(error))
         {
             throw BookingErrors.SlotUnavailable();
         }

@@ -19,7 +19,8 @@ public static class BearerSession
     public static SessionUser GetSessionUser(this ClaimsPrincipal user) => new(
         Guid.Parse(user.FindFirstValue(ClaimTypes.NameIdentifier)!),
         user.Identity!.Name!,
-        user.FindFirstValue(ClaimTypes.Email)!);
+        user.FindFirstValue(ClaimTypes.Email)!,
+        user.FindFirstValue(ClaimTypes.Role)!);
 
     public static Task<string?> GetSessionTokenAsync(this HttpContext context) =>
         context.GetTokenAsync(TokenName);
