@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Workora.Application.Common.Errors;
 using Workora.Web.Middleware.Authentication;
 using Workora.Web.Responses;
+using Workora.Web.Schemas.Common;
 
 namespace Workora.Web.Middleware;
 
@@ -18,26 +19,7 @@ public static class WorkoraPipeline
     public static IServiceCollection AddWorkoraWeb(this IServiceCollection services)
     {
         services.Configure<ApiBehaviorOptions>(options =>
-        {
-            options.InvalidModelStateResponseFactory = context =>
-            {
-                var errors = context.ModelState
-                    .Where(entry => entry.Value?.Errors.Count > 0)
-                    .SelectMany(entry => entry.Value!.Errors.Select(error =>
-                        new ApiErrorField(
-                            string.IsNullOrEmpty(entry.Key) ? null : entry.Key,
-                            "INVALID_INPUT",
-                            string.IsNullOrEmpty(error.ErrorMessage) ? "Invalid input." : error.ErrorMessage)))
-                    .ToArray();
-
-                return new BadRequestObjectResult(ApiResponses.ErrorBody(
-                    StatusCodes.Status400BadRequest,
-                    "VALIDATION_ERROR",
-                    "Validation Failed",
-                    "One or more validation errors occurred.",
-                    errors));
-            };
-        });
+            options.InvalidModelStateResponseFactory = ValidationResponse.FromModelState);
 
         services.AddWorkoraAuthentication();
         services.AddRateLimiter(options =>

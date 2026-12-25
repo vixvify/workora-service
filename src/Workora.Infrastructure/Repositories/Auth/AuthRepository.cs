@@ -1,6 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
-using Workora.Application.Auth.Errors;
 using Workora.Application.Auth.Repositories;
 using Workora.Domain.Entities;
 using Workora.Infrastructure.Data;
@@ -22,14 +20,10 @@ internal sealed class AuthRepository(ApplicationDbContext db) : IAuthRepository
         {
             await db.SaveChangesAsync(ct);
         }
-        catch (DbUpdateException exception) when (exception.InnerException is PostgresException
-        {
-            SqlState: PostgresErrorCodes.UniqueViolation,
-            ConstraintName: "ux_users_email" or "ux_users_google_subject"
-        })
+        catch
         {
             db.Entry(user).State = EntityState.Detached;
-            throw new AccountConflictException(exception);
+            throw;
         }
     }
 

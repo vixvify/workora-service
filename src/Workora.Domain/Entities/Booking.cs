@@ -17,4 +17,22 @@ public sealed class Booking : BaseEntity
     public User User { get; set; } = null!;
     public Space Space { get; set; } = null!;
     public ICollection<Payment> Payments { get; } = new List<Payment>();
+
+    public static Booking CreateConfirmed(Guid userId, Guid spaceId, DateTime startAt, DateTime endAt, Payment payment)
+    {
+        var id = Guid.NewGuid();
+        var booking = new Booking
+        {
+            Id = id,
+            BookingNumber = $"WK-{id:N}"[..30].ToUpperInvariant(),
+            UserId = userId,
+            SpaceId = spaceId,
+            StartAt = startAt,
+            EndAt = endAt,
+            TotalAmount = payment.Amount,
+            Status = BookingStatus.Confirmed
+        };
+        booking.Payments.Add(payment);
+        return booking;
+    }
 }

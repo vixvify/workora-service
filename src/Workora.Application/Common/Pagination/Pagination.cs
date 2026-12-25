@@ -7,6 +7,9 @@ public static class Pagination
     public const int MaxPage = 100000;
     public const int MaxPageSize = 100;
 
+    public static bool IsValidRequest(int page, int pageSize) =>
+        page is >= 1 and <= MaxPage && pageSize is >= 1 and <= MaxPageSize;
+
     public static (int Offset, PaginationMeta Meta) Resolve(int page, int pageSize, int totalItems)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(page, 1);

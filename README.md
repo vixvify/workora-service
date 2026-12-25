@@ -57,6 +57,9 @@ Configure `Portal:MembershipPlans`, `Portal:Promotions`, and `Portal:Faq` as arr
 
 For Google sign-in, set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_CALLBACK_URI` in Compose. When running on the host, set `Authentication__Google__ClientId`, `Authentication__Google__ClientSecret`, and `Authentication__Google__AllowedRedirectUris__0`. Set `WORKORA_PORTAL_URL` on the Portal server. The exact Portal callback URL must match Google Cloud and the Service allowlist. Existing password accounts keep their sign-in method when their email matches a Google identity.
 
+New password accounts require a 15–128 character password that differs from the account name and email.
+Existing accounts continue to sign in with their original password.
+
 ### Booking and availability
 
 Create a booking with `{ "spaceId": "...", "date": "YYYY-MM-DD", "startHour": 10, "durationHours": 1 }`.

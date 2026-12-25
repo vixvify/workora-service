@@ -2,9 +2,11 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Workora.Infrastructure.Data;
+using Workora.Application.Auth.Errors;
 using Workora.Application.Auth.Integrations;
 using Workora.Application.Auth.Repositories;
 using Workora.Application.Bookings.Repositories;
+using Workora.Application.Bookings.Errors;
 using Workora.Application.Catalog.Repositories;
 using Workora.Application.Content.Repositories;
 using Workora.Infrastructure.Integrations.Auth;
@@ -30,9 +32,14 @@ public static class InfrastructureRegistration
         services.AddScoped<IAuthRepository, AuthRepository>();
         services.AddScoped<ISessionRepository, SessionRepository>();
         services.AddScoped<IGoogleTransactionRepository, GoogleTransactionRepository>();
-        services.AddScoped<IPortalCatalogRepository, PortalCatalogRepository>();
+        services.AddScoped<CatalogRepository>();
+        services.AddScoped<IBranchRepository>(provider => provider.GetRequiredService<CatalogRepository>());
+        services.AddScoped<ISpaceRepository>(provider => provider.GetRequiredService<CatalogRepository>());
         services.AddScoped<IBookingRepository, BookingRepository>();
-        services.AddSingleton<IPortalContentRepository, PortalContentRepository>();
+        services.AddSingleton<PostgresConflicts>();
+        services.AddSingleton<IAccountConflicts>(provider => provider.GetRequiredService<PostgresConflicts>());
+        services.AddSingleton<IBookingConflicts>(provider => provider.GetRequiredService<PostgresConflicts>());
+        services.AddSingleton<IContentRepository, ContentRepository>();
 
         services.AddSingleton<IPasswordCredentials, PasswordCredentials>();
         services.AddHttpClient<IGoogleIdentityProvider, GoogleIdentityProvider>(client =>

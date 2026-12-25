@@ -7,7 +7,7 @@ namespace Workora.Api.Controllers.Catalog;
 
 [ApiController]
 [Route("api/branches")]
-public sealed class BranchesController(PortalCatalogService service) : ControllerBase
+public sealed class BranchesController(BranchService service) : ControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<ApiSuccessResponse<BranchResponse[]>>> Get(CancellationToken ct) =>

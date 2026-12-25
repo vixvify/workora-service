@@ -3,14 +3,14 @@ using Workora.Application.Common.Validation;
 
 namespace Workora.Application.Content.Validation;
 
-public static class ContactSchema
+internal static class ContactSchema
 {
-    public static ContactInfo? Parse(string? name, string? email, string? address, string? phone)
+    internal static ContactInfo? Parse(ContactSettings settings)
     {
-        name = name?.Trim();
-        email = email?.Trim();
-        address = address?.Trim();
-        phone = phone?.Trim();
+        var name = settings.Name?.Trim();
+        var email = settings.Email?.Trim();
+        var address = settings.Address?.Trim();
+        var phone = settings.Phone?.Trim();
 
         if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(address) || !EmailAddressSchema.IsValid(email))
             return null;

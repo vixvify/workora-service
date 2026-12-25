@@ -1,6 +1,8 @@
 using System.ComponentModel.DataAnnotations;
-using Workora.Domain.Enums;
 using Workora.Application.Catalog.Contracts;
+using Workora.Application.Catalog.Validation;
+using Workora.Application.Common.Validation;
+using Workora.Web.Schemas.Common;
 
 namespace Workora.Web.Schemas.Catalog;
 
@@ -11,16 +13,16 @@ public sealed class SpaceSearchRequest
     [CustomValidation(typeof(SpaceSearchRequest), nameof(ValidateType))]
     public string? Type { get; init; }
 
-    [CustomValidation(typeof(AvailabilityRequest), nameof(AvailabilityRequest.ValidateDate))]
+    [CustomValidation(typeof(ReservationRequestRules), nameof(ReservationRequestRules.ValidateDate))]
     public DateOnly? Date { get; init; }
 
-    [Range(0, 23)]
+    [Range(ReservationTimeSchema.FirstHour, ReservationTimeSchema.LastHour)]
     public int? Time { get; init; }
 
-    [Range(1, 1000)]
+    [Range(1, CatalogValueSchemas.MaximumPeople)]
     public int? People { get; init; }
 
-    [Range(0, 1000000)]
+    [Range(0, CatalogValueSchemas.MaximumSearchPrice)]
     public int? MaxPrice { get; init; }
 
     public SpaceSearch? ToSearch()
@@ -32,27 +34,16 @@ public sealed class SpaceSearchRequest
             branchId = parsed;
         }
 
-        return new(branchId, ParseType(Type), Date, Time, People, MaxPrice);
+        return new(branchId, CatalogValueSchemas.ParseSpaceType(Type), Date, Time, People, MaxPrice);
     }
 
     public static ValidationResult? ValidateType(string? value) =>
-        value is null || ParseType(value) is not null
+        value is null || CatalogValueSchemas.ParseSpaceType(value) is not null
             ? ValidationResult.Success : new("Space type must be desk, meeting, or office.");
-
-    private static SpaceType? ParseType(string? type) => type switch
-    {
-        "desk" => SpaceType.HotDesk,
-        "meeting" => SpaceType.MeetingRoom,
-        "office" => SpaceType.PrivateOffice,
-        _ => null
-    };
 }
 
 public sealed class AvailabilityRequest
 {
-    [Required, CustomValidation(typeof(AvailabilityRequest), nameof(ValidateDate))]
+    [Required, CustomValidation(typeof(ReservationRequestRules), nameof(ReservationRequestRules.ValidateDate))]
     public DateOnly? Date { get; init; }
-
-    public static ValidationResult? ValidateDate(DateOnly? value) =>
-        value == DateOnly.MaxValue ? new("Date is outside the availability range.") : ValidationResult.Success;
 }

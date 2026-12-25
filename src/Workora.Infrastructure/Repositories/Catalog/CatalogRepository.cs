@@ -8,7 +8,7 @@ using Workora.Application.Catalog.Validation;
 
 namespace Workora.Infrastructure.Repositories.Catalog;
 
-public sealed class PortalCatalogRepository(ApplicationDbContext db) : IPortalCatalogRepository
+internal sealed class CatalogRepository(ApplicationDbContext db) : IBranchRepository, ISpaceRepository
 {
     private IQueryable<Branch> PublishedBranches => db.Branches.AsNoTracking()
         .Where(branch => branch.IsActive

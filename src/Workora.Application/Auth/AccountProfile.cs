@@ -2,7 +2,7 @@ using Workora.Domain.Entities;
 using Workora.Application.Auth.Validation;
 using Workora.Application.Common.Validation;
 
-namespace Workora.Application.Auth.Factories;
+namespace Workora.Application.Auth;
 
 internal static class AccountProfile
 {

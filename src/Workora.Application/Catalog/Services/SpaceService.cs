@@ -4,27 +4,22 @@ using Workora.Application.Catalog.Errors;
 using Workora.Application.Catalog.Factories;
 using Workora.Application.Catalog.Repositories;
 using Workora.Application.Catalog.Scheduling;
+using Workora.Application.Catalog.Validation;
 
 namespace Workora.Application.Catalog.Services;
 
-public sealed class PortalCatalogService(IPortalCatalogRepository repository, TimeProvider clock)
+public sealed class SpaceService(ISpaceRepository repository, TimeProvider clock)
 {
-    public async Task<BranchResponse[]> GetBranchesAsync(CancellationToken ct) =>
-        (await repository.ListBranchesAsync(ct)).Where(HourlyBookingSchedule.HasFullHour)
-            .Select(CatalogResponseFactory.ToBranch).ToArray();
-
-    public async Task<BranchResponse> GetBranchAsync(Guid id, CancellationToken ct) =>
-        await repository.FindBranchAsync(id, ct) is { } branch && HourlyBookingSchedule.HasFullHour(branch)
-            ? CatalogResponseFactory.ToBranch(branch)
-            : throw CatalogErrors.BranchNotFound();
-
     public async Task<SpaceResponse> GetSpaceAsync(Guid id, CancellationToken ct) =>
         await repository.FindSpaceAsync(id, ct) is { } space && HourlyBookingSchedule.HasFullHour(space.Branch)
             ? CatalogResponseFactory.ToSpace(space)
             : throw CatalogErrors.SpaceNotFound();
 
-    public async Task<SpaceResponse[]> GetSpacesAsync(SpaceSearch search, CancellationToken ct)
+    public async Task<SpaceResponse[]> SearchSpacesAsync(SpaceSearch? search, CancellationToken ct)
     {
+        if (search is null) return [];
+        SpaceSearchSchema.ValidateSearch(search);
+
         var now = clock.GetUtcNow().UtcDateTime;
         var today = BangkokTime.DateAt(now);
         var date = search.Date ?? (search.Time.HasValue ? today : null);
@@ -43,6 +38,7 @@ public sealed class PortalCatalogService(IPortalCatalogRepository repository, Ti
 
     public async Task<AvailabilitySlot[]> GetAvailabilityAsync(Guid id, DateOnly date, CancellationToken ct)
     {
+        SpaceSearchSchema.ValidateDate(date);
         var space = await repository.FindSpaceAsync(id, ct);
         if (space is null || !HourlyBookingSchedule.HasFullHour(space.Branch)) throw CatalogErrors.SpaceNotFound();
 

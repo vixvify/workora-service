@@ -4,11 +4,12 @@ using Workora.Application.Auth.Factories;
 using Workora.Application.Auth.Integrations;
 using Workora.Application.Auth.Repositories;
 using Workora.Application.Auth.Security;
+using Workora.Application.Auth.Validation;
 
 namespace Workora.Application.Auth.Services;
 
 public sealed class GoogleAuthService(IAuthRepository users, IGoogleTransactionRepository transactions,
-    IGoogleIdentityProvider google, SessionService sessions, TimeProvider clock)
+    IGoogleIdentityProvider google, SessionService sessions, TimeProvider clock, IAccountConflicts conflicts)
 {
     public async Task<GoogleAuthorization> StartGoogleAsync(string redirectUri, CancellationToken ct)
     {
@@ -37,7 +38,8 @@ public sealed class GoogleAuthService(IAuthRepository users, IGoogleTransactionR
     public async Task<SessionResponse> CompleteGoogleAsync(GoogleCallback callback, CancellationToken ct)
     {
         if (!google.IsConfigured) throw AuthErrors.GoogleUnavailable();
-        if (!google.AllowsCallback(callback.RedirectUri)) throw AuthErrors.GoogleFailed();
+        if (!AuthValueSchemas.IsGoogleCallback(callback) || !google.AllowsCallback(callback.RedirectUri))
+            throw AuthErrors.GoogleFailed();
 
         var transaction = await transactions.TakeGoogleTransactionAsync(AuthTokens.Digest(callback.Transaction),
             AuthTokens.Digest(callback.State), callback.RedirectUri, clock.GetUtcNow().UtcDateTime, ct);
@@ -58,7 +60,7 @@ public sealed class GoogleAuthService(IAuthRepository users, IGoogleTransactionR
                 await users.AddUserAsync(candidate, ct);
                 user = candidate;
             }
-            catch (AccountConflictException)
+            catch (Exception error) when (conflicts.IsDuplicateAccount(error))
             {
                 user = await users.FindByGoogleSubjectAsync(identity.Subject, ct)
                     ?? throw AuthErrors.EmailAlreadyExists();

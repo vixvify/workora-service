@@ -14,9 +14,10 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<SessionService>();
 builder.Services.AddScoped<GoogleAuthService>();
-builder.Services.AddScoped<PortalCatalogService>();
+builder.Services.AddScoped<BranchService>();
+builder.Services.AddScoped<SpaceService>();
 builder.Services.AddScoped<BookingService>();
-builder.Services.AddScoped<PortalContentService>();
+builder.Services.AddScoped<ContentService>();
 
 var app = builder.Build();
 await app.Services.ApplyWorkoraMigrationsAsync();

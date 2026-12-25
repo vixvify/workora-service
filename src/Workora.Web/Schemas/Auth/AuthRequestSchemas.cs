@@ -1,5 +1,4 @@
 using System.ComponentModel.DataAnnotations;
-using System.Text;
 using Workora.Application.Auth.Validation;
 using Workora.Application.Common.Validation;
 
@@ -11,36 +10,38 @@ public sealed record RegisterRequest(
     [Required, StringLength(EmailAddressSchema.MaxLength),
      CustomValidation(typeof(AuthRequestRules), nameof(AuthRequestRules.ValidateEmail))]
     string Email,
-    [Required, StringLength(256), CustomValidation(typeof(AuthRequestRules), nameof(AuthRequestRules.ValidatePassword))]
+    [Required, StringLength(AuthValueSchemas.PasswordMaxLength), CustomValidation(typeof(AuthRequestRules), nameof(AuthRequestRules.ValidatePassword))]
     string Password);
 
 public sealed record LoginRequest(
     [Required, StringLength(EmailAddressSchema.MaxLength),
      CustomValidation(typeof(AuthRequestRules), nameof(AuthRequestRules.ValidateEmail))]
     string Email,
-    [Required, StringLength(256)] string Password);
+    [Required, StringLength(AuthValueSchemas.PasswordMaxLength)] string Password);
 
-public sealed record GoogleStartRequest([Required, StringLength(2048)] string RedirectUri);
+public sealed record GoogleStartRequest([Required, StringLength(AuthValueSchemas.RedirectUriMaxLength)] string RedirectUri);
 
 public sealed record GoogleCallbackRequest(
-    [Required, StringLength(4096)] string Code,
+    [Required, StringLength(AuthValueSchemas.GoogleCodeMaxLength)] string Code,
     [Required, CustomValidation(typeof(AuthRequestRules), nameof(AuthRequestRules.ValidateToken))]
     string State,
     [Required, CustomValidation(typeof(AuthRequestRules), nameof(AuthRequestRules.ValidateToken))]
     string Transaction,
-    [Required, StringLength(2048)] string RedirectUri);
+    [Required, StringLength(AuthValueSchemas.RedirectUriMaxLength)] string RedirectUri);
 
 public static class AuthRequestRules
 {
     public static ValidationResult? ValidateName(string? value) =>
-        value is null || value.Trim().Length >= 2 ? ValidationResult.Success : new("Name must have at least 2 characters.");
+        value is null || AuthValueSchemas.IsDisplayName(value)
+            ? ValidationResult.Success : new("Enter a name with 2 to 100 characters and no control characters.");
 
     public static ValidationResult? ValidatePassword(string? value) =>
-        value is null || value.EnumerateRunes().Count() is >= 8 and <= 128
-            ? ValidationResult.Success : new("Password must be between 8 and 128 characters.");
+        value is null || AuthValueSchemas.IsRegistrationPassword(value)
+            ? ValidationResult.Success
+            : new($"Password must be between {AuthValueSchemas.RegistrationPasswordMinLength} and {AuthValueSchemas.RegistrationPasswordMaxLength} characters.");
 
     public static ValidationResult? ValidateEmail(string? value) =>
-        value is null || EmailAddressSchema.IsValid(value.Trim())
+        value is null || AuthValueSchemas.IsEmail(value)
             ? ValidationResult.Success : new("Enter a valid email address.");
 
     public static ValidationResult? ValidateToken(string? value) =>

@@ -8,7 +8,7 @@ namespace Workora.Api.Controllers.Content;
 
 [ApiController]
 [Route("api")]
-public sealed class PortalContentController(PortalContentService service) : ControllerBase
+public sealed class ContentController(ContentService service) : ControllerBase
 {
     [HttpGet("membership/plans")]
     public ActionResult<ApiSuccessResponse<MembershipPlan[]>> GetMembershipPlans() =>

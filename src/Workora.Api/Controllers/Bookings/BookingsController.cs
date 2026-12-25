@@ -28,8 +28,7 @@ public sealed class BookingsController(BookingService service) : ControllerBase
     [HttpPost]
     public async Task<ActionResult<ApiSuccessResponse<BookingResponse>>> Create(CreateBookingRequest request, CancellationToken ct)
     {
-        var booking = await service.CreateAsync(User.GetSessionUser().Id,
-            new(request.SpaceId!.Value, request.Date!.Value, request.StartHour!.Value, request.DurationHours), ct);
+        var booking = await service.CreateAsync(User.GetSessionUser().Id, request.ToBookingRequest(), ct);
         return CreatedAtAction(nameof(GetById), new { id = booking.Id },
             ApiResponses.Success(booking, StatusCodes.Status201Created, "CREATED", "Booking created."));
     }

@@ -1,12 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 using Workora.Application.Common.Contracts;
 using Workora.Application.Common.Pagination;
-using Npgsql;
 using Workora.Domain.Entities;
 using Workora.Domain.Enums;
 using Workora.Infrastructure.Data;
 using Workora.Application.Bookings.Contracts;
-using Workora.Application.Bookings.Errors;
 using Workora.Application.Bookings.Repositories;
 
 namespace Workora.Infrastructure.Repositories.Bookings;
@@ -34,6 +32,9 @@ internal sealed class BookingRepository(ApplicationDbContext db) : IBookingRepos
     {
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
 
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT id FROM spaces WHERE id = {booking.SpaceId} FOR NO KEY UPDATE", ct);
+
         await db.Bookings.Where(existing => existing.SpaceId == booking.SpaceId
             && existing.StartAt < booking.EndAt && existing.EndAt > booking.StartAt
             && existing.Status == BookingStatus.PendingPayment && existing.ExpiresAt <= now)
@@ -41,19 +42,8 @@ internal sealed class BookingRepository(ApplicationDbContext db) : IBookingRepos
                 .SetProperty(existing => existing.UpdatedAt, now), ct);
 
         db.Bookings.Add(booking);
-        try
-        {
-            await db.SaveChangesAsync(ct);
-            await transaction.CommitAsync(ct);
-        }
-        catch (DbUpdateException exception) when (exception.InnerException is PostgresException
-        {
-            SqlState: PostgresErrorCodes.ExclusionViolation,
-            ConstraintName: "exclude_overlapping_bookings"
-        })
-        {
-            throw new BookingSlotConflictException(exception);
-        }
+        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
     }
 
     public Task CancelAsync(Guid userId, Guid id, DateTime now, CancellationToken ct) =>

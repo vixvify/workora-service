@@ -10,6 +10,9 @@ internal static class BookingErrors
     internal static ModuleException InvalidTime() =>
         new(ErrorKind.InvalidInput, "INVALID_BOOKING_TIME", "The selected time is outside the available booking hours.");
 
+    internal static ModuleException InvalidPage() =>
+        new(ErrorKind.InvalidInput, "VALIDATION_ERROR", "Enter a valid page and page size.");
+
     internal static ModuleException SlotUnavailable() =>
         new(ErrorKind.Conflict, "SLOT_UNAVAILABLE", "The selected time is no longer available.");
 

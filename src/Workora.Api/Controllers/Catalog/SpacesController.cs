@@ -8,12 +8,11 @@ namespace Workora.Api.Controllers.Catalog;
 
 [ApiController]
 [Route("api/spaces")]
-public sealed class SpacesController(PortalCatalogService service) : ControllerBase
+public sealed class SpacesController(SpaceService service) : ControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<ApiSuccessResponse<SpaceResponse[]>>> Get([FromQuery] SpaceSearchRequest request, CancellationToken ct) =>
-        Ok(ApiResponses.Success(
-            request.ToSearch() is { } search ? await service.GetSpacesAsync(search, ct) : Array.Empty<SpaceResponse>()));
+        Ok(ApiResponses.Success(await service.SearchSpacesAsync(request.ToSearch(), ct)));
 
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<ApiSuccessResponse<SpaceResponse>>> Get(Guid id, CancellationToken ct) =>
