@@ -9,7 +9,7 @@ namespace Workora.Application.Auth.Validation;
 public static class AuthValueSchemas
 {
     public const int DisplayNameMaxLength = 100;
-    public const int RegistrationPasswordMinLength = 15;
+    public const int RegistrationPasswordMinLength = 8;
     public const int RegistrationPasswordMaxLength = 128;
     public const int PasswordMaxLength = RegistrationPasswordMaxLength * 2;
     public const int RedirectUriMaxLength = 2048;
