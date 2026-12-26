@@ -1,3 +1,5 @@
+using Workora.Domain.Enums;
+using Workora.Infrastructure.Repositories.Bookings;
 using Microsoft.EntityFrameworkCore;
 using Workora.Application.Admin.Contracts;
 using Workora.Application.Admin.Repositories;
@@ -10,6 +12,40 @@ namespace Workora.Infrastructure.Repositories.Admin;
 
 internal sealed class AdminRepository(ApplicationDbContext db) : IAdminRepository
 {
+    public async Task<PaginatedResponse<AdminMembership>> ListMembershipsAsync(AdminMembershipQuery query,
+        DateOnly today, CancellationToken ct)
+    {
+        var members = from m in db.Memberships.AsNoTracking()
+                      join user in db.Users on m.UserId equals user.Id
+                      where m.StartsOn <= today && (m.EndsBefore <= today) == query.Expired
+                      select new { Membership = m, user.Email };
+        if (query.Search?.Trim() is { Length: > 0 } term)
+        {
+            var search = term.ToLowerInvariant();
+            members = members.Where(x => x.Membership.PlanName.ToLower().Contains(search)
+                || EF.Functions.Collate(x.Email, "C").ToLower().Contains(search));
+        }
+
+        var (offset, metadata) = Pagination.Resolve(query.Page, query.PageSize, await members.CountAsync(ct));
+        var items = await members.OrderByDescending(x => x.Membership.CreatedAt).ThenBy(x => x.Membership.Id)
+            .Skip(offset).Take(metadata.PageSize)
+            .Select(x => new AdminMembership(x.Membership.Id, x.Email, x.Membership.PlanName,
+                x.Membership.Branch == null ? null : x.Membership.Branch.Name, x.Membership.StartsOn,
+                x.Membership.EndsBefore.AddDays(-1), x.Membership.AmountPaid)).ToArrayAsync(ct);
+        return new(items, metadata);
+    }
+
+    public async Task<AdminOverview> OverviewAsync(DateOnly today, DateTime start, DateTime end, CancellationToken ct)
+    {
+        var day = db.Bookings.Where(b => b.StartAt >= start && b.StartAt < end);
+        var valid = day.Where(b => b.Status == BookingStatus.Confirmed || b.Status == BookingStatus.Completed);
+        return new(await db.Branches.CountAsync(ct), await db.Branches.CountAsync(b => b.IsActive, ct),
+            await db.Spaces.CountAsync(ct), await db.Spaces.CountAsync(s => s.Status == SpaceStatus.Active && s.Branch.IsActive, ct),
+            await db.Memberships.CountAsync(m => m.StartsOn <= today && today < m.EndsBefore, ct),
+            await valid.CountAsync(ct), await valid.SumAsync(b => b.TotalAmount, ct),
+            await day.CountAsync(b => b.Status == BookingStatus.Cancelled, ct));
+    }
+
     public Task<Branch[]> ListBranchesAsync(CancellationToken ct) =>
         db.Branches.AsNoTracking().OrderBy(branch => branch.Name).ThenBy(branch => branch.Id).ToArrayAsync(ct);
 
@@ -77,13 +113,20 @@ internal sealed class AdminRepository(ApplicationDbContext db) : IAdminRepositor
     }
 
     public async Task<PaginatedResponse<AdminBookingRecord>> ListBookingsAsync(AdminBookingQuery query, DateTime? from,
-        DateTime? until, CancellationToken ct)
+        DateTime? until, DateTime now, CancellationToken ct)
     {
-        var bookings = db.Bookings.AsNoTracking()
+        var bookings = db.Bookings.AsNoTracking().FilterBy(query.Filter, now)
             .Where(booking => (query.BranchId == null || booking.Space.BranchId == query.BranchId)
                 && (from == null || booking.EndAt > from) && (until == null || booking.StartAt < until));
+        if (query.Search?.Trim() is { Length: > 0 } term)
+        {
+            var search = term.ToLowerInvariant();
+            bookings = bookings.Where(b => b.BookingNumber.ToLower().Contains(search)
+                || b.Space.Name.ToLower().Contains(search)
+                || EF.Functions.Collate(b.User.Email, "C").ToLower().Contains(search));
+        }
         var (offset, metadata) = Pagination.Resolve(query.Page, query.PageSize, await bookings.CountAsync(ct));
-        var items = await bookings.OrderByDescending(booking => booking.StartAt).ThenByDescending(booking => booking.Id)
+        var items = await bookings.SortByTime(query.Filter)
             .Skip(offset).Take(metadata.PageSize)
             .Select(booking => new AdminBookingRecord(booking.Id, booking.BookingNumber, booking.Space.Branch.Name,
                 booking.Space.Name, booking.User.Email, booking.StartAt, booking.EndAt, booking.TotalAmount,

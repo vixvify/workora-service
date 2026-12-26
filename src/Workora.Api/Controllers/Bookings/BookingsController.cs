@@ -18,12 +18,16 @@ public sealed class BookingsController(BookingService service) : ControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<ApiSuccessResponse<PaginatedResponse<BookingResponse>>>> Get(
-        [FromQuery] PaginationQuery query, CancellationToken ct) =>
-        Ok(ApiResponses.Success(await service.ListAsync(User.GetSessionUser().Id, query.Page, query.PageSize, ct)));
+        [FromQuery] PaginationQuery query, [FromQuery] BookingFilter filter, CancellationToken ct) =>
+        Ok(ApiResponses.Success(await service.ListAsync(User.GetSessionUser().Id, query.Page, query.PageSize, filter, ct)));
 
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<ApiSuccessResponse<BookingResponse>>> GetById(Guid id, CancellationToken ct) =>
         Ok(ApiResponses.Success(await service.FindAsync(User.GetSessionUser().Id, id, ct)));
+
+    [HttpPost("quote")]
+    public async Task<ActionResult<ApiSuccessResponse<BookingQuote>>> Quote(CreateBookingRequest request, CancellationToken ct) =>
+        Ok(ApiResponses.Success(await service.QuoteAsync(User.GetSessionUser().Id, request.ToBookingRequest(), ct)));
 
     [HttpPost]
     public async Task<ActionResult<ApiSuccessResponse<BookingResponse>>> Create(CreateBookingRequest request, CancellationToken ct)

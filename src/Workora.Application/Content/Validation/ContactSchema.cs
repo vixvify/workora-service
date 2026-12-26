@@ -5,8 +5,9 @@ namespace Workora.Application.Content.Validation;
 
 internal static class ContactSchema
 {
-    internal static ContactInfo? Parse(ContactSettings settings)
+    internal static ContactInfo? Parse(ContactInfo? settings)
     {
+        if (settings is null) return null;
         var name = settings.Name?.Trim();
         var email = settings.Email?.Trim();
         var address = settings.Address?.Trim();

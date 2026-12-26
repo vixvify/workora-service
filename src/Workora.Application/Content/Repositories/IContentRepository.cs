@@ -4,8 +4,6 @@ namespace Workora.Application.Content.Repositories;
 
 public interface IContentRepository
 {
-    MembershipPlan[] ListMembershipPlans();
-    Promotion[] ListPromotions();
-    Faq[] ListFaq();
-    ContactSettings ReadContactSettings();
+    Task<PortalContent> ReadAsync(CancellationToken ct);
+    Task<bool> PublishAsync(Guid expectedRevision, PortalContent publication, CancellationToken ct);
 }

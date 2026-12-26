@@ -5,6 +5,8 @@ namespace Workora.Infrastructure.Data;
 
 public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : DbContext(options)
 {
+    public DbSet<Membership> Memberships => Set<Membership>();
+    public DbSet<PortalPublication> Publications => Set<PortalPublication>();
     public DbSet<User> Users => Set<User>();
     public DbSet<Branch> Branches => Set<Branch>();
     public DbSet<Space> Spaces => Set<Space>();

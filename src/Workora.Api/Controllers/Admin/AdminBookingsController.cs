@@ -1,3 +1,4 @@
+using Workora.Application.Bookings.Contracts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Workora.Application.Admin.Contracts;
@@ -17,6 +18,7 @@ public sealed class AdminBookingsController(AdminBookingService service) : Contr
 {
     [HttpGet]
     public async Task<ActionResult<ApiSuccessResponse<PaginatedResponse<AdminBooking>>>> List(
-        [FromQuery] PaginationQuery page, [FromQuery] Guid? branch, [FromQuery] DateOnly? date, CancellationToken ct) =>
-        Ok(ApiResponses.Success(await service.ListAsync(new(branch, date, page.Page, page.PageSize), ct)));
+        [FromQuery] PaginationQuery page, [FromQuery] Guid? branch, [FromQuery] DateOnly? date,
+        [FromQuery] BookingFilter filter, [FromQuery] string? search, CancellationToken ct) =>
+        Ok(ApiResponses.Success(await service.ListAsync(new(branch, date, page.Page, page.PageSize, filter, search), ct)));
 }

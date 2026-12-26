@@ -1,3 +1,6 @@
+using Workora.Application.Memberships.Errors;
+using Workora.Application.Memberships.Repositories;
+using Workora.Infrastructure.Repositories.Memberships;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -39,6 +42,8 @@ public static class InfrastructureRegistration
         services.AddScoped<CatalogRepository>();
         services.AddScoped<IBranchRepository>(provider => provider.GetRequiredService<CatalogRepository>());
         services.AddScoped<ISpaceRepository>(provider => provider.GetRequiredService<CatalogRepository>());
+        services.AddScoped<IMembershipRepository, MembershipRepository>();
+        services.AddSingleton<IMembershipConflicts>(provider => provider.GetRequiredService<PostgresConflicts>());
         services.AddScoped<IBookingRepository, BookingRepository>();
         services.AddScoped<IAdminRepository, AdminRepository>();
         services.AddSingleton<IAdminImageStorage, R2ImageStorage>();
@@ -46,7 +51,7 @@ public static class InfrastructureRegistration
         services.AddSingleton<IAccountConflicts>(provider => provider.GetRequiredService<PostgresConflicts>());
         services.AddSingleton<IBookingConflicts>(provider => provider.GetRequiredService<PostgresConflicts>());
         services.AddSingleton<IAdminWriteConflicts>(provider => provider.GetRequiredService<PostgresConflicts>());
-        services.AddSingleton<IContentRepository, ContentRepository>();
+        services.AddScoped<IContentRepository, ContentRepository>();
 
         services.AddSingleton<IPasswordCredentials, PasswordCredentials>();
         services.AddHttpClient<IGoogleIdentityProvider, GoogleIdentityProvider>(client =>

@@ -6,6 +6,8 @@ namespace Workora.Application.Admin.Repositories;
 
 public interface IAdminRepository
 {
+    Task<PaginatedResponse<AdminMembership>> ListMembershipsAsync(AdminMembershipQuery query, DateOnly today, CancellationToken ct);
+    Task<AdminOverview> OverviewAsync(DateOnly today, DateTime start, DateTime end, CancellationToken ct);
     Task<Branch[]> ListBranchesAsync(CancellationToken ct);
     Task<Branch?> FindBranchAsync(Guid id, CancellationToken ct);
     Task<Space[]> ListSpacesAsync(Guid? branchId, CancellationToken ct);
@@ -15,5 +17,5 @@ public interface IAdminRepository
     Task UpdateBranchAsync(Branch branch, DateTime expected, CancellationToken ct);
     Task UpdateSpaceAsync(Space space, DateTime expected, CancellationToken ct);
     Task<PaginatedResponse<AdminBookingRecord>> ListBookingsAsync(AdminBookingQuery query, DateTime? from,
-        DateTime? until, CancellationToken ct);
+        DateTime? until, DateTime now, CancellationToken ct);
 }

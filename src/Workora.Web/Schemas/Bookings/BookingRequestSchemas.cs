@@ -19,5 +19,7 @@ public sealed class CreateBookingRequest
     [Range(ReservationTimeSchema.MinimumDuration, ReservationTimeSchema.MaximumDuration)]
     public int DurationHours { get; init; } = ReservationTimeSchema.MinimumDuration;
 
-    public BookingRequest ToBookingRequest() => new(SpaceId!.Value, Date!.Value, StartHour!.Value, DurationHours);
+    public decimal? ExpectedTotal { get; init; }
+
+    public BookingRequest ToBookingRequest() => new(SpaceId!.Value, Date!.Value, StartHour!.Value, DurationHours, ExpectedTotal);
 }
