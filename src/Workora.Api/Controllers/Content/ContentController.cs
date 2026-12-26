@@ -11,18 +11,18 @@ namespace Workora.Api.Controllers.Content;
 public sealed class ContentController(ContentService service) : ControllerBase
 {
     [HttpGet("membership/plans")]
-    public ActionResult<ApiSuccessResponse<MembershipPlan[]>> GetMembershipPlans() =>
-        Ok(ApiResponses.Success(service.GetMembershipPlans()));
+    public async Task<ActionResult<ApiSuccessResponse<MembershipPlan[]>>> GetMembershipPlans(CancellationToken ct) =>
+        Ok(ApiResponses.Success(await service.GetMembershipPlansAsync(ct)));
 
     [HttpGet("promotions")]
-    public ActionResult<ApiSuccessResponse<Promotion[]>> GetPromotions() =>
-        Ok(ApiResponses.Success(service.GetPromotions()));
+    public async Task<ActionResult<ApiSuccessResponse<Promotion[]>>> GetPromotions(CancellationToken ct) =>
+        Ok(ApiResponses.Success(await service.GetPromotionsAsync(ct)));
 
     [HttpGet("faq")]
-    public ActionResult<ApiSuccessResponse<Faq[]>> GetFaq() =>
-        Ok(ApiResponses.Success(service.GetFaq()));
+    public async Task<ActionResult<ApiSuccessResponse<Faq[]>>> GetFaq(CancellationToken ct) =>
+        Ok(ApiResponses.Success(await service.GetFaqAsync(ct)));
 
     [HttpGet("contact")]
-    public ActionResult<ApiSuccessResponse<ContactInfo>> GetContact() =>
-        Ok(ApiResponses.Success(service.GetContact()));
+    public async Task<ActionResult<ApiSuccessResponse<ContactInfo>>> GetContact(CancellationToken ct) =>
+        Ok(ApiResponses.Success(await service.GetContactAsync(ct)));
 }

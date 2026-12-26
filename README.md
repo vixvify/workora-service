@@ -4,7 +4,7 @@ ASP.NET Core Web API with an EF Core Code First model for PostgreSQL.
 
 | Project | Responsibility |
 | --- | --- |
-| `Workora.Api` | Starts the host, wires dependencies, and maps HTTP routes. Controllers are grouped under `Auth`, `Bookings`, `Catalog`, and `Content`. |
+| `Workora.Api` | Starts the host, wires dependencies, and maps HTTP routes. Controllers are grouped under `Auth`, `Bookings`, `Memberships`, `Admin`, `Catalog`, and `Content`. |
 | `Workora.Web` | Validates wire input in feature-specific `Schemas` and handles authentication, authorization, rate limiting, and errors in `Middleware`. |
 | `Workora.Application` | Organizes use cases into `Auth`, `Bookings`, `Catalog`, and `Content`. Each feature owns its services, contracts, repository ports, and any response factories or policies it needs. `Common` holds shared time, price, and email rules. |
 | `Workora.Infrastructure` | Implements repository ports under feature folders. `Data` owns EF mapping, migrations, and audit timestamps. `Integrations/Auth` owns password hashing and Google calls. |
@@ -22,6 +22,8 @@ Infrastructure implements those ports. Domain types have no dependency on the ho
 | `branches` | Locations and opening hours in Thailand local time |
 | `spaces` | Hot desks, meeting rooms, and private offices at each branch |
 | `bookings` | A user's reservation for one space and time slot |
+| `memberships` | Purchased plan terms, branch, validity, mock payment and benefit usage revision |
+| `portal_publications` | Versioned public content edited by administrators |
 | `payments` | Payment attempts, with at most one successful attempt per booking |
 
 ```mermaid
@@ -30,6 +32,8 @@ erDiagram
     branches ||--o{ spaces : contains
     spaces ||--o{ bookings : receives
     bookings ||--o{ payments : records
+    users ||--o{ memberships : purchases
+    memberships o|--o{ bookings : covers
 ```
 
 Booking and audit timestamps are stored as `timestamptz` and use UTC `DateTime` values in C#. Branch opening hours use `TimeOnly` and must start and end on the same day. `ApplicationDbContext` sets both audit timestamps on insert and advances `UpdatedAt` on updates made through `SaveChanges`.
@@ -53,12 +57,39 @@ The `PortalApi` migration adds public catalog metadata and PostgreSQL storage fo
 
 Space search supports `branch`, `type` (`desk`, `meeting`, `office`), `date`, `time`, `people`, and `maxPrice`. Availability uses complete one-hour slots in Bangkok time and blocks confirmed bookings and unexpired pending holds.
 
-Configure `Portal:MembershipPlans`, `Portal:Promotions`, and `Portal:Faq` as arrays in ASP.NET Core configuration. Properties match the Portal's response contract. For contact, set `Portal:Contact:Name`, `Portal:Contact:Email`, and `Portal:Contact:Address`, plus optional `Portal:Contact:Phone` in E.164 format. Compose reads contact values from `PORTAL_CONTACT_*` in `.env.example`. Unconfigured lists return empty arrays and an unconfigured contact route returns HTTP 503.
+The administrator can publish plans, FAQ entries, promotions and contact information
+from `/admin/content`. The initial values come from configuration. The first publication
+saves all four sections together in PostgreSQL. Empty sections stay empty and concurrent
+updates return `409 STALE_UPDATE`. Use `GET /api/admin/content` to load the current
+revision and `POST /api/admin/content` with the edited document to publish it.
+
+For initial configuration, set `Portal:MembershipPlans`, `Portal:Promotions`, and `Portal:Faq` as arrays in ASP.NET Core configuration. Properties match the Portal's response contract. For contact, set `Portal:Contact:Name`, `Portal:Contact:Email`, and `Portal:Contact:Address`, plus optional `Portal:Contact:Phone` in E.164 format. Compose reads contact values from `PORTAL_CONTACT_*` in `.env.example`. Unconfigured lists return empty arrays and an unconfigured contact route returns HTTP 503.
 
 For Google sign-in, set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_CALLBACK_URI` in Compose. When running on the host, set `Authentication__Google__ClientId`, `Authentication__Google__ClientSecret`, and `Authentication__Google__AllowedRedirectUris__0`. Set `WORKORA_PORTAL_URL` on the Portal server. The exact Portal callback URL must match Google Cloud and the Service allowlist. Existing password accounts keep their sign-in method when their email matches a Google identity.
 
 New password accounts require an 8–128 character password that differs from the account name and email.
 Existing accounts continue to sign in with their original password.
+
+### Membership and pricing
+
+- `GET /api/membership/me` returns the signed-in user's current usage and expired terms.
+- `POST /api/membership/enroll` accepts the displayed `plan` from `GET /api/membership/plans`
+  and a `branchId` (null for all branches). The Service verifies the offer and stores the
+  mock payment with the term. A PostgreSQL exclusion constraint prevents overlapping terms.
+- A term runs from today's Bangkok date until the same date next month (exclusive,
+  clamped to the last day for shorter months). There is no automatic renewal.
+- `POST /api/bookings/quote` accepts the booking fields and computes the gross price,
+  covered hours, discount and total. Send the quoted total as `expectedTotal` on create.
+  A stale total returns `409 QUOTE_CHANGED`. A quote does not hold a slot.
+- Eligible hot desks count once per distinct Bangkok date, with one covered desk at a time.
+  Meeting rooms use the remaining included hours first. Private offices and ineligible
+  reservations use the regular price. Usage counts confirmed and completed bookings,
+  so cancellation restores the corresponding allowance.
+- Both booking lists accept `filter=Upcoming|Completed|Cancelled|Expired`. Upcoming includes
+  bookings in progress. Admin search matches the booking reference, space or customer email.
+- `GET /api/admin/overview` summarizes activity for the Bangkok day. The daily booking
+  amount excludes cancellations. `GET /api/admin/memberships` lists active terms, supports
+  `search`, `page` and `pageSize`, and accepts `expired=true` for expired terms.
 
 ### Booking and availability
 
@@ -125,6 +156,12 @@ $OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 Get-Content -Raw -Encoding UTF8 docker/postgres/mockdata.sql |
     docker compose exec -T db psql -X -v ON_ERROR_STOP=1 -U workora -d workora
 ```
+
+For a local demo with no existing portal content or contact configuration, run the
+same command with `docker/postgres/mockcontent.sql`. It inserts sample plans, FAQ and
+a member offer only when there is no saved publication. The demo does not supply a
+contact address. Set it at `/admin/content`. A saved publication takes precedence
+over configuration.
 
 The fixture dates are relative to the Bangkok date on the first run. The sample customer is disabled and has no login credentials.
 

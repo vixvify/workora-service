@@ -11,9 +11,15 @@ namespace Workora.Application.Bookings.Validation;
 
 internal static class BookingSchema
 {
-    internal static void ValidatePage(int page, int pageSize)
+    internal static void ValidateQuote(BookingRequest request, BookingQuote quote)
     {
-        if (!Pagination.IsValidRequest(page, pageSize))
+        if (request.ExpectedTotal is { } expected && expected != quote.TotalAmount)
+            throw BookingErrors.QuoteChanged();
+    }
+
+    internal static void ValidatePage(int page, int pageSize, BookingFilter filter)
+    {
+        if (!Enum.IsDefined(filter) || !Pagination.IsValidRequest(page, pageSize))
             throw BookingErrors.InvalidPage();
     }
 

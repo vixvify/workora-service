@@ -1,3 +1,4 @@
+using Workora.Application.Memberships.Errors;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Workora.Application.Admin.Errors;
@@ -6,8 +7,14 @@ using Workora.Application.Bookings.Errors;
 
 namespace Workora.Infrastructure.Data;
 
-internal sealed class PostgresConflicts : IAccountConflicts, IBookingConflicts, IAdminWriteConflicts
+internal sealed class PostgresConflicts : IAccountConflicts, IBookingConflicts, IAdminWriteConflicts, IMembershipConflicts
 {
+    public bool IsOverlappingMembership(Exception error) => GetPostgresException(error) is
+    {
+        SqlState: PostgresErrorCodes.ExclusionViolation,
+        ConstraintName: "exclude_overlapping_memberships"
+    };
+
     public bool IsDuplicateAccount(Exception error) => GetPostgresException(error) is
     {
         SqlState: PostgresErrorCodes.UniqueViolation,

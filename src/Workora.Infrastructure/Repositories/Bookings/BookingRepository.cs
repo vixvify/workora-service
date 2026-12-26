@@ -11,13 +11,14 @@ namespace Workora.Infrastructure.Repositories.Bookings;
 
 internal sealed class BookingRepository(ApplicationDbContext db) : IBookingRepository
 {
-    public async Task<PaginatedResponse<BookingSnapshot>> ListAsync(Guid userId, int page, int pageSize, CancellationToken ct)
+    public async Task<PaginatedResponse<BookingSnapshot>> ListAsync(Guid userId, int page, int pageSize, BookingFilter filter, DateTime now, CancellationToken ct)
     {
-        var query = db.Bookings.AsNoTracking().Where(booking => booking.UserId == userId);
+        var query = db.Bookings.AsNoTracking().Where(booking => booking.UserId == userId).FilterBy(filter, now);
         var (offset, pagination) = Pagination.Resolve(page, pageSize, await query.CountAsync(ct));
-        var items = await Project(query
-                .OrderByDescending(booking => booking.CreatedAt)
-                .ThenByDescending(booking => booking.Id)
+        var ordered = filter == BookingFilter.All
+            ? query.OrderByDescending(b => b.CreatedAt).ThenByDescending(b => b.Id)
+            : query.SortByTime(filter);
+        var items = await Project(ordered
                 .Skip(offset)
                 .Take(pagination.PageSize))
             .ToArrayAsync(ct);
@@ -28,7 +29,7 @@ internal sealed class BookingRepository(ApplicationDbContext db) : IBookingRepos
         Project(db.Bookings.AsNoTracking().Where(booking => booking.UserId == userId && booking.Id == id))
             .SingleOrDefaultAsync(ct);
 
-    public async Task AddAsync(Booking booking, DateTime spaceRevision, DateTime branchRevision, DateTime now, CancellationToken ct)
+    public async Task AddAsync(Booking booking, int? usageVersion, DateTime spaceRevision, DateTime branchRevision, DateTime now, CancellationToken ct)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
 
@@ -47,6 +48,16 @@ internal sealed class BookingRepository(ApplicationDbContext db) : IBookingRepos
             && existing.Status == BookingStatus.PendingPayment && existing.ExpiresAt <= now)
             .ExecuteUpdateAsync(set => set.SetProperty(existing => existing.Status, BookingStatus.Expired)
                 .SetProperty(existing => existing.UpdatedAt, now), ct);
+
+        // A competing booking may have consumed the same allowance since pricing.
+        if (booking.MembershipId is { } id)
+        {
+            var updated = await db.Memberships.Where(m => m.Id == id && m.UserId == booking.UserId
+                    && m.UsageVersion == usageVersion)
+                .ExecuteUpdateAsync(set => set.SetProperty(m => m.UsageVersion, m => m.UsageVersion + 1)
+                    .SetProperty(m => m.UpdatedAt, now), ct);
+            if (updated == 0) throw new DbUpdateConcurrencyException();
+        }
 
         db.Bookings.Add(booking);
         await db.SaveChangesAsync(ct);
@@ -68,5 +79,5 @@ internal sealed class BookingRepository(ApplicationDbContext db) : IBookingRepos
         select new BookingSnapshot(booking.Id, booking.BookingNumber, booking.SpaceId, booking.Space.Name,
             booking.Space.Branch.Name, booking.StartAt, booking.EndAt, booking.TotalAmount, booking.Status,
             booking.ExpiresAt, booking.CancelledAt, payment == null ? null : payment.Method,
-            payment == null ? null : payment.Status);
+            payment == null ? null : payment.Status, booking.MemberDiscount);
 }

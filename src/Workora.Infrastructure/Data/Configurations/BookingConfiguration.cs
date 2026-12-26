@@ -13,12 +13,20 @@ internal sealed class BookingConfiguration : IEntityTypeConfiguration<Booking>
         {
             table.HasCheckConstraint("ck_bookings_valid_interval", "start_at < end_at");
             table.HasCheckConstraint("ck_bookings_total_amount_nonnegative", "total_amount >= 0");
+            table.HasCheckConstraint("ck_bookings_membership",
+                "(membership_id IS NULL AND covered_hours = 0 AND member_discount = 0) OR " +
+                "(membership_id IS NOT NULL AND covered_hours BETWEEN 1 AND 24 AND member_discount >= 0)");
             table.HasCheckConstraint("ck_bookings_status",
                 "status IN ('PendingPayment', 'Confirmed', 'Completed', 'Cancelled', 'Expired')");
             table.HasCheckConstraint("ck_bookings_pending_payment_expiry",
                 "status <> 'PendingPayment' OR expires_at IS NOT NULL");
         });
         builder.ConfigureBase();
+        builder.Property(x => x.DeskDate).HasColumnName("desk_date");
+        builder.Property(x => x.MembershipId).HasColumnName("membership_id");
+        builder.Property(x => x.CoveredHours).HasColumnName("covered_hours").HasDefaultValue(0);
+        builder.Property(x => x.MemberDiscount).HasColumnName("member_discount").HasPrecision(10, 2).HasDefaultValue(0m);
+        builder.HasOne<Membership>().WithMany().HasForeignKey(x => x.MembershipId).OnDelete(DeleteBehavior.Restrict);
 
         builder.Property(booking => booking.BookingNumber).HasColumnName("booking_number").HasMaxLength(30).IsRequired();
         builder.Property(booking => booking.UserId).HasColumnName("user_id");

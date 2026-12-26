@@ -1,3 +1,4 @@
+using Workora.Application.Memberships.Services;
 using Workora.Infrastructure;
 using Workora.Infrastructure.Data;
 using Workora.Web.Middleware;
@@ -23,10 +24,13 @@ builder.Services.AddScoped<GoogleAuthService>();
 builder.Services.AddScoped<BranchService>();
 builder.Services.AddScoped<SpaceService>();
 builder.Services.AddScoped<BookingService>();
+builder.Services.AddScoped<MembershipService>();
 builder.Services.AddScoped<ContentService>();
 builder.Services.AddScoped<AdminImageService>();
 builder.Services.AddScoped<AdminCatalogService>();
 builder.Services.AddScoped<AdminBookingService>();
+builder.Services.AddScoped<AdminOverviewService>();
+builder.Services.AddScoped<AdminMembershipService>();
 
 var app = builder.Build();
 await app.Services.ApplyWorkoraMigrationsAsync();

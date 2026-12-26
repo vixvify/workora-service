@@ -68,11 +68,21 @@ namespace Workora.Infrastructure.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("cancelled_at");
 
+                    b.Property<int>("CoveredHours")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("covered_hours");
+
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at")
                         .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<DateOnly?>("DeskDate")
+                        .HasColumnType("date")
+                        .HasColumnName("desk_date");
 
                     b.Property<DateTime>("EndAt")
                         .HasColumnType("timestamp with time zone")
@@ -81,6 +91,17 @@ namespace Workora.Infrastructure.Data.Migrations
                     b.Property<DateTime?>("ExpiresAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("expires_at");
+
+                    b.Property<decimal>("MemberDiscount")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("member_discount");
+
+                    b.Property<Guid?>("MembershipId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("membership_id");
 
                     b.Property<Guid>("SpaceId")
                         .HasColumnType("uuid")
@@ -123,6 +144,8 @@ namespace Workora.Infrastructure.Data.Migrations
                         .HasDatabaseName("ix_bookings_pending_payment_expires_at")
                         .HasFilter("status = 'PendingPayment'");
 
+                    b.HasIndex("MembershipId");
+
                     b.HasIndex("UserId", "CreatedAt")
                         .HasDatabaseName("ix_bookings_user_id_created_at");
 
@@ -131,6 +154,8 @@ namespace Workora.Infrastructure.Data.Migrations
 
                     b.ToTable("bookings", null, t =>
                         {
+                            t.HasCheckConstraint("ck_bookings_membership", "(membership_id IS NULL AND covered_hours = 0 AND member_discount = 0) OR (membership_id IS NOT NULL AND covered_hours BETWEEN 1 AND 24 AND member_discount >= 0)");
+
                             t.HasCheckConstraint("ck_bookings_pending_payment_expiry", "status <> 'PendingPayment' OR expires_at IS NOT NULL");
 
                             t.HasCheckConstraint("ck_bookings_status", "status IN ('PendingPayment', 'Confirmed', 'Completed', 'Cancelled', 'Expired')");
@@ -266,6 +291,90 @@ namespace Workora.Infrastructure.Data.Migrations
                     b.ToTable("google_auth_transactions", (string)null);
                 });
 
+            modelBuilder.Entity("Workora.Domain.Entities.Membership", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<int>("AmountPaid")
+                        .HasColumnType("integer")
+                        .HasColumnName("amount_paid");
+
+                    b.Property<Guid?>("BranchId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("branch_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<int?>("DeskDays")
+                        .HasColumnType("integer")
+                        .HasColumnName("desk_days");
+
+                    b.Property<DateOnly>("EndsBefore")
+                        .HasColumnType("date")
+                        .HasColumnName("ends_before");
+
+                    b.Property<int>("MeetingHours")
+                        .HasColumnType("integer")
+                        .HasColumnName("meeting_hours");
+
+                    b.Property<string>("PaymentMethod")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("payment_method");
+
+                    b.Property<string>("PlanId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("plan_id");
+
+                    b.Property<string>("PlanName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("plan_name");
+
+                    b.Property<DateOnly>("StartsOn")
+                        .HasColumnType("date")
+                        .HasColumnName("starts_on");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<int>("UsageVersion")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("usage_version");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("UserId", "EndsBefore");
+
+                    b.ToTable("memberships", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_membership_term", "starts_on < ends_before");
+
+                            t.HasCheckConstraint("ck_membership_values", "amount_paid >= 0 AND meeting_hours >= 0 AND (desk_days IS NULL OR desk_days > 0)");
+                        });
+                });
+
             modelBuilder.Entity("Workora.Domain.Entities.Payment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -330,6 +439,30 @@ namespace Workora.Infrastructure.Data.Migrations
                             t.HasCheckConstraint("ck_payments_method", "method IN ('Mock', 'PromptPay', 'CreditCard')");
 
                             t.HasCheckConstraint("ck_payments_status", "status IN ('Pending', 'Success', 'Failed')");
+                        });
+                });
+
+            modelBuilder.Entity("Workora.Domain.Entities.PortalPublication", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("content");
+
+                    b.Property<Guid>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid")
+                        .HasColumnName("revision");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("portal_publications", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_single_publication", "id = 1");
                         });
                 });
 
@@ -522,6 +655,11 @@ namespace Workora.Infrastructure.Data.Migrations
 
             modelBuilder.Entity("Workora.Domain.Entities.Booking", b =>
                 {
+                    b.HasOne("Workora.Domain.Entities.Membership", null)
+                        .WithMany()
+                        .HasForeignKey("MembershipId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Workora.Domain.Entities.Space", "Space")
                         .WithMany("Bookings")
                         .HasForeignKey("SpaceId")
@@ -539,6 +677,22 @@ namespace Workora.Infrastructure.Data.Migrations
                     b.Navigation("Space");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Workora.Domain.Entities.Membership", b =>
+                {
+                    b.HasOne("Workora.Domain.Entities.Branch", "Branch")
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Workora.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Branch");
                 });
 
             modelBuilder.Entity("Workora.Domain.Entities.Payment", b =>

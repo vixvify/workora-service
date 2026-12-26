@@ -1,3 +1,4 @@
+using Workora.Application.Bookings.Contracts;
 using Workora.Domain.Enums;
 
 namespace Workora.Application.Admin.Contracts;
@@ -18,7 +19,8 @@ public sealed record AdminSpace(Guid Id, Guid BranchId, string BranchName, strin
     string Type, int Floor, int Capacity, decimal HourlyRate, string[] Amenities, string Status,
     string? ImageUrl, string? ImageAlt, DateTime UpdatedAt);
 
-public sealed record AdminBookingQuery(Guid? BranchId, DateOnly? Date, int Page, int PageSize);
+public sealed record AdminBookingQuery(Guid? BranchId, DateOnly? Date, int Page, int PageSize,
+    BookingFilter Filter, string? Search);
 
 public sealed record AdminBookingRecord(Guid Id, string BookingNumber, string BranchName, string SpaceName,
     string CustomerEmail, DateTime StartAt, DateTime EndAt, decimal TotalAmount, BookingStatus Status, DateTime? ExpiresAt);
