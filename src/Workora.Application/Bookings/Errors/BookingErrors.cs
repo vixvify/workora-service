@@ -11,7 +11,7 @@ internal static class BookingErrors
         new(ErrorKind.InvalidInput, "INVALID_BOOKING_TIME", "The selected time is outside the available booking hours.");
 
     internal static ModuleException InvalidPage() =>
-        new(ErrorKind.InvalidInput, "VALIDATION_ERROR", "Enter a valid page and page size.");
+        ModuleException.Validation("Enter a valid page and page size.");
 
     internal static ModuleException QuoteChanged() =>
         new(ErrorKind.Conflict, "QUOTE_CHANGED", "Review the updated price and membership balance.");

@@ -11,6 +11,7 @@ internal static class SpaceSearchSchema
         ValidateDate(search.Date);
         if ((search.Type is { } type && !Enum.IsDefined(type))
             || (search.Time is { } hour && !ReservationTimeSchema.IsStartHour(hour))
+            || (search.DurationHours is { } duration && !ReservationTimeSchema.IsDuration(duration))
             || search.People is < 1 or > CatalogValueSchemas.MaximumPeople
             || search.MaxPrice is < 0 or > CatalogValueSchemas.MaximumSearchPrice)
             throw CatalogErrors.InvalidSearch();

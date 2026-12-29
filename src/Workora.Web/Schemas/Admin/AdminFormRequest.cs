@@ -26,11 +26,11 @@ public sealed class AdminFormRequest
     {
         try
         {
-            return JsonSerializer.Deserialize<T>(Data, Json) ?? throw AdminErrors.InvalidInput("Supply a record to save.");
+            return JsonSerializer.Deserialize<T>(Data, Json) ?? throw AdminErrors.MissingRecord();
         }
         catch (JsonException)
         {
-            throw AdminErrors.InvalidInput("Some record fields have an invalid format.");
+            throw AdminErrors.InvalidRecord();
         }
     }
 
@@ -38,7 +38,7 @@ public sealed class AdminFormRequest
     {
         if (Image is null) return null;
         if (Image.Length is <= 0 or > AdminImageSchema.MaximumBytes)
-            throw AdminErrors.InvalidInput("Use an image up to 5 MB.");
+            throw AdminErrors.InvalidImageSize();
 
         using var stream = new MemoryStream((int)Image.Length);
         await Image.CopyToAsync(stream, ct);

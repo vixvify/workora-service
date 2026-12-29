@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.DependencyInjection;
 using Workora.Application.Common.Errors;
 using Workora.Web.Middleware.Authentication;
@@ -25,17 +24,6 @@ public static class WorkoraPipeline
         services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-            options.OnRejected = async (context, ct) =>
-            {
-                context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
-                await context.HttpContext.Response.WriteAsJsonAsync(
-                    ApiResponses.ErrorBody(
-                        StatusCodes.Status429TooManyRequests,
-                        "RATE_LIMITED",
-                        "Too Many Requests",
-                        "Too many requests. Please try again later."),
-                    ct);
-            };
             options.AddPolicy(AuthRateLimit, context => RateLimitPartition.GetSlidingWindowLimiter(
                 context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
                 _ => new SlidingWindowRateLimiterOptions
@@ -58,23 +46,10 @@ public static class WorkoraPipeline
             SuppressDiagnosticsCallback = context => context.Exception is ModuleException
         });
 
-        app.UseStatusCodePages(async statusContext =>
+        app.UseStatusCodePages(context =>
         {
-            var response = statusContext.HttpContext.Response;
-            if (response.HasStarted || response.ContentLength.HasValue || !string.IsNullOrEmpty(response.ContentType))
-                return;
-
-            var status = response.StatusCode;
-            var phrase = ReasonPhrases.GetReasonPhrase(status);
-            var code = status switch
-            {
-                StatusCodes.Status401Unauthorized => "UNAUTHORIZED",
-                StatusCodes.Status403Forbidden => "FORBIDDEN",
-                StatusCodes.Status404NotFound => "NOT_FOUND",
-                _ => "HTTP_ERROR"
-            };
-
-            await response.WriteAsJsonAsync(ApiResponses.ErrorBody(status, code, phrase, phrase));
+            var response = context.HttpContext.Response;
+            return response.WriteAsJsonAsync(ApiErrors.FromStatus(response.StatusCode), context.HttpContext.RequestAborted);
         });
 
         app.UseRouting();

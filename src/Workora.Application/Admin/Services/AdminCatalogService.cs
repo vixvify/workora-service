@@ -27,7 +27,7 @@ public sealed class AdminCatalogService(IAdminRepository repository, AdminImageS
         var branch = id is { } branchId
             ? await repository.FindBranchAsync(branchId, ct) ?? throw AdminErrors.NotFound()
             : new Branch { Name = input.Name, Address = input.Address };
-        var expected = CheckRevision(id, input.UpdatedAt, branch.UpdatedAt);
+        var expected = AdminCatalogSchema.CheckRevision(id, input.UpdatedAt, branch.UpdatedAt);
         var previousImage = branch.ImageUrl;
         var uploaded = await PrepareImageAsync(image, contentType, input.RemoveImage, ct);
 
@@ -59,9 +59,8 @@ public sealed class AdminCatalogService(IAdminRepository repository, AdminImageS
         var space = id is { } spaceId
             ? await repository.FindSpaceAsync(spaceId, ct) ?? throw AdminErrors.NotFound()
             : new Space { Name = input.Name };
-        var expected = CheckRevision(id, input.UpdatedAt, space.UpdatedAt);
-        if (id.HasValue && space.BranchId != input.BranchId)
-            throw AdminErrors.InvalidInput("An existing space cannot move to another branch.");
+        var expected = AdminCatalogSchema.CheckRevision(id, input.UpdatedAt, space.UpdatedAt);
+        AdminCatalogSchema.ValidateBranchAssignment(id, space.BranchId, input.BranchId);
 
         var previousImage = space.ImageUrl;
         var uploaded = await PrepareImageAsync(image, contentType, input.RemoveImage, ct);
@@ -89,7 +88,7 @@ public sealed class AdminCatalogService(IAdminRepository repository, AdminImageS
     private async Task<string?> PrepareImageAsync(byte[]? image, string? contentType, bool removeImage, CancellationToken ct)
     {
         if (image is null) return null;
-        if (removeImage) throw AdminErrors.InvalidInput("Choose either a replacement image or removal.");
+        AdminImageSchema.ValidateReplacement(removeImage);
         return await images.UploadAsync(image, contentType, ct);
     }
 
@@ -113,10 +112,4 @@ public sealed class AdminCatalogService(IAdminRepository repository, AdminImageS
         }
     }
 
-    private static DateTime? CheckRevision(Guid? id, DateTime? submitted, DateTime actual)
-    {
-        if (id is null) return null;
-        var revision = AdminCatalogSchema.RequireRevision(submitted);
-        return revision == actual ? revision : throw AdminErrors.Changed();
-    }
 }

@@ -6,11 +6,17 @@ using Workora.Application.Common.Pricing;
 using Workora.Application.Common.Time;
 using Workora.Application.Common.Validation;
 using Workora.Domain.Entities;
+using Workora.Domain.Enums;
 
 namespace Workora.Application.Bookings.Validation;
 
 internal static class BookingSchema
 {
+    internal static void ValidateCalendar(BookingSnapshot booking, DateTime now)
+    {
+        if (booking.StatusAt(now) != BookingStatus.Confirmed) throw BookingErrors.NotFound();
+    }
+
     internal static void ValidateQuote(BookingRequest request, BookingQuote quote)
     {
         if (request.ExpectedTotal is { } expected && expected != quote.TotalAmount)

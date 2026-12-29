@@ -14,7 +14,7 @@ internal static class CatalogResponseFactory
         branch.ImageAlt ?? branch.Name, HourlyBookingSchedule.OpeningHour(branch), branch.CloseTime.Hour,
         [branch.Latitude!.Value, branch.Longitude!.Value]);
 
-    internal static SpaceResponse ToSpace(Space space)
+    internal static SpaceResponse ToSpace(Space space, int? matchingStartHour = null)
     {
         var (type, image) = space.Type switch
         {
@@ -26,7 +26,7 @@ internal static class CatalogResponseFactory
 
         return new(space.Id, space.Name, type, space.BranchId, space.Description ?? "",
             Image(space.ImageUrl, image), space.ImageAlt ?? space.Name, space.Capacity,
-            SpacePricing.HourlyAmount(space.HourlyRate), space.Amenities);
+            SpacePricing.HourlyAmount(space.HourlyRate), space.Amenities, matchingStartHour);
     }
 
     private static string Image(string? image, string fallback) =>
