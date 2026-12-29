@@ -1,7 +1,6 @@
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Http;
 
-
 namespace Workora.Web.Responses;
 
 public sealed record ApiSuccessResponse<T>(
@@ -50,6 +49,4 @@ public static class ApiResponses
         string? message = null,
         IReadOnlyList<ApiErrorField>? errors = null) =>
         new(false, status, statusCode, error, message ?? error, errors);
-
-
 }

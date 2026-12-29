@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Workora.Web.Responses;
 
@@ -17,11 +16,6 @@ internal static class ValidationResponse
                     string.IsNullOrEmpty(error.ErrorMessage) ? "Invalid input." : error.ErrorMessage)))
             .ToArray();
 
-        return new BadRequestObjectResult(ApiResponses.ErrorBody(
-            StatusCodes.Status400BadRequest,
-            "VALIDATION_ERROR",
-            "Validation Failed",
-            "One or more validation errors occurred.",
-            errors));
+        return new BadRequestObjectResult(ApiErrors.Validation(errors));
     }
 }

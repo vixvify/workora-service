@@ -19,6 +19,9 @@ public sealed class SpaceSearchRequest
     [Range(ReservationTimeSchema.FirstHour, ReservationTimeSchema.LastHour)]
     public int? Time { get; init; }
 
+    [Range(ReservationTimeSchema.MinimumDuration, ReservationTimeSchema.MaximumDuration)]
+    public int? DurationHours { get; init; }
+
     [Range(1, CatalogValueSchemas.MaximumPeople)]
     public int? People { get; init; }
 
@@ -34,7 +37,7 @@ public sealed class SpaceSearchRequest
             branchId = parsed;
         }
 
-        return new(branchId, CatalogValueSchemas.ParseSpaceType(Type), Date, Time, People, MaxPrice);
+        return new(branchId, CatalogValueSchemas.ParseSpaceType(Type), Date, Time, People, MaxPrice, DurationHours);
     }
 
     public static ValidationResult? ValidateType(string? value) =>

@@ -5,7 +5,7 @@ namespace Workora.Application.Content.Errors;
 internal static class ContentErrors
 {
     internal static ModuleException InvalidPublication() =>
-        new(ErrorKind.InvalidInput, "VALIDATION_ERROR", "Check the content fields and item identifiers.");
+        ModuleException.Validation("Check the content fields and item identifiers.");
 
     internal static ModuleException Changed() =>
         new(ErrorKind.Conflict, "STALE_UPDATE", "Reload the publication before saving changes.");

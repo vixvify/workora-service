@@ -22,18 +22,23 @@ public sealed class SpaceService(ISpaceRepository repository, TimeProvider clock
 
         var now = clock.GetUtcNow().UtcDateTime;
         var today = BangkokTime.DateAt(now);
-        var date = search.Date ?? (search.Time.HasValue ? today : null);
+        var date = search.Date ?? (search.Time.HasValue || search.DurationHours.HasValue ? today : null);
         if (date < today) return [];
 
         var spaces = (await repository.ListSpacesAsync(search, ct))
             .Where(space => HourlyBookingSchedule.HasFullHour(space.Branch)).ToArray();
-        if (date is null || spaces.Length == 0) return spaces.Select(CatalogResponseFactory.ToSpace).ToArray();
+        if (date is null || spaces.Length == 0) return spaces.Select(space => CatalogResponseFactory.ToSpace(space)).ToArray();
 
         var windows = await GetDayWindowsAsync(spaces.Select(space => space.Id).ToArray(), date.Value, now, ct);
         var bySpace = windows.ToLookup(window => window.SpaceId);
-        return spaces.Where(space => HourlyBookingSchedule.GetSlots(space.Branch, date.Value, now, bySpace[space.Id])
-                .Any(slot => slot.Available && (search.Time is null || search.Time == slot.Hour)))
-            .Select(CatalogResponseFactory.ToSpace).ToArray();
+        var matches = new List<SpaceResponse>();
+        foreach (var space in spaces)
+        {
+            var slots = HourlyBookingSchedule.GetSlots(space.Branch, date.Value, now, bySpace[space.Id]);
+            var start = HourlyBookingSchedule.FindStartHour(slots, search.Time, search.DurationHours ?? 1);
+            if (start.HasValue) matches.Add(CatalogResponseFactory.ToSpace(space, start));
+        }
+        return matches.ToArray();
     }
 
     public async Task<AvailabilitySlot[]> GetAvailabilityAsync(Guid id, DateOnly date, CancellationToken ct)

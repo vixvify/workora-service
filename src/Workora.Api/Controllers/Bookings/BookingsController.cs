@@ -25,6 +25,11 @@ public sealed class BookingsController(BookingService service) : ControllerBase
     public async Task<ActionResult<ApiSuccessResponse<BookingResponse>>> GetById(Guid id, CancellationToken ct) =>
         Ok(ApiResponses.Success(await service.FindAsync(User.GetSessionUser().Id, id, ct)));
 
+    [HttpGet("{id:guid}/calendar")]
+    public async Task<FileContentResult> Calendar(Guid id, CancellationToken ct) =>
+        File(await service.ExportCalendarAsync(User.GetSessionUser().Id, id, ct),
+            "text/calendar; charset=utf-8", $"workora-{id:D}.ics");
+
     [HttpPost("quote")]
     public async Task<ActionResult<ApiSuccessResponse<BookingQuote>>> Quote(CreateBookingRequest request, CancellationToken ct) =>
         Ok(ApiResponses.Success(await service.QuoteAsync(User.GetSessionUser().Id, request.ToBookingRequest(), ct)));

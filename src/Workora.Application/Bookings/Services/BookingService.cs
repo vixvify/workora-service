@@ -23,13 +23,29 @@ public sealed class BookingService(IBookingRepository bookings, ISpaceRepository
         return BookingResponseFactory.FromPage(await bookings.ListAsync(userId, page, pageSize, filter, now, ct), now);
     }
 
-    public async Task<BookingResponse> FindAsync(Guid userId, Guid id, CancellationToken ct) =>
-        await bookings.FindAsync(userId, id, ct) is { } booking
-            ? BookingResponseFactory.FromSnapshot(booking, clock.GetUtcNow().UtcDateTime)
-            : throw BookingErrors.NotFound();
+    private async Task<BookingSnapshot> GetOwnedBookingAsync(Guid userId, Guid id, CancellationToken ct) =>
+        await bookings.FindAsync(userId, id, ct) ?? throw BookingErrors.NotFound();
 
-    public async Task<BookingQuote> QuoteAsync(Guid userId, BookingRequest request, CancellationToken ct) =>
-        (await PriceAsync(userId, request, clock.GetUtcNow().UtcDateTime, ct)).Quote;
+    public async Task<BookingResponse> FindAsync(Guid userId, Guid id, CancellationToken ct) =>
+        BookingResponseFactory.FromSnapshot(await GetOwnedBookingAsync(userId, id, ct), clock.GetUtcNow().UtcDateTime);
+
+    public async Task<byte[]> ExportCalendarAsync(Guid userId, Guid id, CancellationToken ct)
+    {
+        var booking = await GetOwnedBookingAsync(userId, id, ct);
+        var now = clock.GetUtcNow().UtcDateTime;
+        BookingSchema.ValidateCalendar(booking, now);
+        return BookingCalendarFactory.Create(booking, now);
+    }
+
+    public async Task<BookingQuote> QuoteAsync(Guid userId, BookingRequest request, CancellationToken ct)
+    {
+        var now = clock.GetUtcNow().UtcDateTime;
+        var (_, startAt, _, quote) = await PriceAsync(userId, request, now, ct);
+        var blockingWindows = await spaces.ListBlockingWindowsAsync([request.SpaceId], startAt,
+            startAt.AddHours(request.DurationHours), now, ct);
+        if (blockingWindows.Length > 0) throw BookingErrors.SlotUnavailable();
+        return quote;
+    }
 
     private async Task<(Space Space, DateTime StartAt, Coverage Coverage, BookingQuote Quote)> PriceAsync(
         Guid userId, BookingRequest request, DateTime now, CancellationToken ct)
@@ -77,8 +93,7 @@ public sealed class BookingService(IBookingRepository bookings, ISpaceRepository
     {
         var now = clock.GetUtcNow().UtcDateTime;
         await bookings.CancelAsync(userId, id, now, ct);
-        var booking = await bookings.FindAsync(userId, id, ct);
-        if (booking is null) throw BookingErrors.NotFound();
+        var booking = await GetOwnedBookingAsync(userId, id, ct);
 
         return booking.Status == BookingStatus.Cancelled
             ? BookingResponseFactory.FromSnapshot(booking, now)

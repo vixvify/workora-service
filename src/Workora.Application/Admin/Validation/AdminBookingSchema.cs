@@ -11,6 +11,6 @@ internal static class AdminBookingSchema
         AdminSearchSchema.Validate(query.Page, query.PageSize, query.Search);
         if (!Enum.IsDefined(query.Filter)
             || query.Date is { } date && (!ReservationTimeSchema.IsDate(date) || date == DateOnly.MinValue))
-            throw AdminErrors.InvalidInput("Enter valid booking filters and page.");
+            throw AdminErrors.InvalidBookingFilters();
     }
 }

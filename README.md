@@ -49,19 +49,21 @@ Set `WORKORA_API_URL=http://localhost:5104` on the Portal server. The Service ex
 | Branches | `GET /api/branches`, `GET /api/branches/{id}` |
 | Spaces | `GET /api/spaces`, `GET /api/spaces/{id}`, `GET /api/spaces/{id}/availability?date=YYYY-MM-DD` |
 | Public content | `GET /api/membership/plans`, `GET /api/promotions`, `GET /api/faq`, `GET /api/contact` |
-| Bookings | `POST /api/bookings`, `GET /api/bookings`, `GET /api/bookings/{id}`, `POST /api/bookings/{id}/cancel` |
+| Bookings | `POST /api/bookings/quote`, `POST /api/bookings`, `GET /api/bookings`, `GET /api/bookings/{id}`, `POST /api/bookings/{id}/cancel` |
 | Accounts | `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/session`, `POST /api/auth/logout` |
 | Google sign-in | `POST /api/auth/google/start`, `POST /api/auth/google/callback` |
 
 The `PortalApi` migration adds public catalog metadata and PostgreSQL storage for sessions and Google sign-in transactions. The API applies it automatically before accepting requests. Branches appear in the public catalog when active, when their map coordinates are set, and when their opening hours contain at least one complete hour. The Portal displays whole-baht prices, so the API rounds displayed hourly amounts up and uses that same ceiling for price filters.
 
-Space search supports `branch`, `type` (`desk`, `meeting`, `office`), `date`, `time`, `people`, and `maxPrice`. Availability uses complete one-hour slots in Bangkok time and blocks confirmed bookings and unexpired pending holds.
+Space search supports `branch`, `type` (`desk`, `meeting`, `office`), `date`, `time`, `durationHours` (1–24), `people`, and `maxPrice` per hour. A time or duration without a date uses today in Bangkok. Dated results include `matchingStartHour`, the requested hour or the earliest start with enough consecutive free hours. The default duration is one hour. Availability excludes confirmed bookings and unexpired pending holds. Quotes check the full interval and return `409 SLOT_UNAVAILABLE` on conflict. A quote does not reserve a slot.
 
 The administrator can publish plans, FAQ entries, promotions and contact information
 from `/admin/content`. The initial values come from configuration. The first publication
 saves all four sections together in PostgreSQL. Empty sections stay empty and concurrent
 updates return `409 STALE_UPDATE`. Use `GET /api/admin/content` to load the current
 revision and `POST /api/admin/content` with the edited document to publish it.
+
+The authenticated booking owner can download a calendar file with `GET /api/bookings/{id}/calendar`. The service returns a UTF-8 iCalendar attachment for confirmed reservations that have not ended. Ineligible and unowned bookings return 404. Downloaded calendar entries do not sync later cancellations.
 
 For initial configuration, set `Portal:MembershipPlans`, `Portal:Promotions`, and `Portal:Faq` as arrays in ASP.NET Core configuration. Properties match the Portal's response contract. For contact, set `Portal:Contact:Name`, `Portal:Contact:Email`, and `Portal:Contact:Address`, plus optional `Portal:Contact:Phone` in E.164 format. Compose reads contact values from `PORTAL_CONTACT_*` in `.env.example`. Unconfigured lists return empty arrays and an unconfigured contact route returns HTTP 503.
 
