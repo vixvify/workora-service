@@ -3,3 +3,7 @@
 .git
 .env
 .env.*
+.agent
+tests
+docs
+scripts
