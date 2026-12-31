@@ -1,0 +1,24 @@
+services:
+  db:
+    image: postgres:17
+    tmpfs:
+      - /var/lib/postgresql/data
+    environment:
+      POSTGRES_USER: workora
+      POSTGRES_DB: workora
+      POSTGRES_PASSWORD: "${WORKORA_TEMP_PASSWORD:?Run scripts/test-integration.ps1}"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "workora", "-d", "workora"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  api:
+    build: ../..
+    ports:
+      - "127.0.0.1::8080"
+    environment:
+      ConnectionStrings__Workora: "Host=db;Database=workora;Username=workora"
+      PGPASSWORD: "${WORKORA_TEMP_PASSWORD}"
+    depends_on:
+      db:
+        condition: service_healthy

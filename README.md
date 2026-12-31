@@ -2,11 +2,13 @@
 
 ASP.NET Core Web API with an EF Core Code First model for PostgreSQL.
 
+See [Service documentation](docs/README.md) for setup, verification, and the Portal integration runner.
+
 | Project | Responsibility |
 | --- | --- |
 | `Workora.Api` | Starts the host, wires dependencies, and maps HTTP routes. Controllers are grouped under `Auth`, `Bookings`, `Memberships`, `Admin`, `Catalog`, and `Content`. |
 | `Workora.Web` | Validates wire input in feature-specific `Schemas` and handles authentication, authorization, rate limiting, and errors in `Middleware`. |
-| `Workora.Application` | Organizes use cases into `Auth`, `Bookings`, `Catalog`, and `Content`. Each feature owns its services, contracts, repository ports, and any response factories or policies it needs. `Common` holds shared time, price, and email rules. |
+| `Workora.Application` | Organizes use cases into `Auth`, `Bookings`, `Catalog`, `Memberships`, `Admin`, and `Content`. Each feature owns its services, contracts, repository ports, and any response factories or policies it needs. `Common` holds shared time, price, and email rules. |
 | `Workora.Infrastructure` | Implements repository ports under feature folders. `Data` owns EF mapping, migrations, and audit timestamps. `Integrations/Auth` owns password hashing and Google calls. |
 | `Workora.Domain` | Owns the persisted entities and their enums. |
 
@@ -63,8 +65,6 @@ saves all four sections together in PostgreSQL. Empty sections stay empty and co
 updates return `409 STALE_UPDATE`. Use `GET /api/admin/content` to load the current
 revision and `POST /api/admin/content` with the edited document to publish it.
 
-The authenticated booking owner can download a calendar file with `GET /api/bookings/{id}/calendar`. The service returns a UTF-8 iCalendar attachment for confirmed reservations that have not ended. Ineligible and unowned bookings return 404. Downloaded calendar entries do not sync later cancellations.
-
 For initial configuration, set `Portal:MembershipPlans`, `Portal:Promotions`, and `Portal:Faq` as arrays in ASP.NET Core configuration. Properties match the Portal's response contract. For contact, set `Portal:Contact:Name`, `Portal:Contact:Email`, and `Portal:Contact:Address`, plus optional `Portal:Contact:Phone` in E.164 format. Compose reads contact values from `PORTAL_CONTACT_*` in `.env.example`. Unconfigured lists return empty arrays and an unconfigured contact route returns HTTP 503.
 
 For Google sign-in, set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_CALLBACK_URI` in Compose. When running on the host, set `Authentication__Google__ClientId`, `Authentication__Google__ClientSecret`, and `Authentication__Google__AllowedRedirectUris__0`. Set `WORKORA_PORTAL_URL` on the Portal server. The exact Portal callback URL must match Google Cloud and the Service allowlist. Existing password accounts keep their sign-in method when their email matches a Google identity.
@@ -95,6 +95,8 @@ Existing accounts continue to sign in with their original password.
 
 ### Booking and availability
 
+The authenticated booking owner can download a calendar file with `GET /api/bookings/{id}/calendar`. The service returns a UTF-8 iCalendar attachment for confirmed reservations that have not ended. Ineligible and unowned bookings return 404. Downloaded calendar entries do not sync later cancellations.
+
 Create a booking with `{ "spaceId": "...", "date": "YYYY-MM-DD", "startHour": 10, "durationHours": 1 }`.
 The Service interprets the date and hour in Bangkok, checks branch hours, calculates the amount,
 and saves the confirmed booking and successful mock payment together. History is scoped to the
@@ -110,7 +112,7 @@ When contact details are unconfigured, the Portal offers a link to branch detail
 
 ### Module errors
 
-Auth, Bookings, Catalog, and Content define their own error codes and messages. The Web middleware
+Auth, Bookings, Catalog, Memberships, Admin, and Content define their own error codes and messages. The Web middleware
 maps their error kinds to HTTP status codes and returns the standard error envelope.
 
 ### Protect API endpoints

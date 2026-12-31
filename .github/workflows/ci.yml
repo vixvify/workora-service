@@ -73,3 +73,7 @@ jobs:
           dotnet ef database update "${ef_args[@]}"
           dotnet ef database update 0 "${ef_args[@]}"
           dotnet ef database update "${ef_args[@]}"
+
+      - name: Exercise booking API on isolated PostgreSQL
+        shell: pwsh
+        run: ./scripts/test-integration.ps1
